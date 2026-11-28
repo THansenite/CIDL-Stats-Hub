@@ -1,0 +1,298 @@
+// use prisma-8
+
+enum GameType {
+  PRESEASON
+  REGULAR_SEASON
+  PLAYOFFS
+  PRACTICE
+}
+
+enum GameStatus {
+  SCHEDULED
+  IN_PROGRESS
+  FINAL
+  FORFEIT
+  ENDED_EARLY
+  CANCELLED
+}
+
+enum RosterRole {
+  CAPTAIN
+  ALTERNATE_CAPTAIN
+  SKATER
+  GOALIE
+}
+
+enum RosterStatus {
+  ACTIVE
+  TRADED
+  INJURED
+  REPLACEMENT
+}
+
+enum OfficialRole {
+  REFEREE
+  SCOREKEEPER
+}
+
+enum PenaltyClass {
+  MINOR
+  MAJOR
+  MISCONDUCT
+  GAME_MISCONDUCT
+  MATCH
+  PENALTY_SHOT
+}
+
+enum GoalieDecision {
+  WIN
+  LOSS
+  TIE
+  OTL
+  SOL
+}
+
+model Season {
+  id                  Int                  @id @default(autoincrement())
+  name                String               @unique // e.g., "2026-27 Winter"
+  startDate           DateTime?
+  endDate             DateTime?
+  externalGameSheetId String?              @unique
+
+  divisions           Division[]
+  teams               Team[]
+  games               Game[]
+  rosterEntries       RosterEntry[]
+  historicSeasonStats HistoricSeasonStat[]
+}
+
+model Division {
+  id                  Int                  @id @default(autoincrement())
+  seasonId            Int
+  name                String               // e.g., "Division A", "Upper"
+  externalGameSheetId String?              @unique
+
+  season              Season               @relation(fields: [seasonId], references: [id])
+  teams               Team[]
+  games               Game[]
+  historicSeasonStats HistoricSeasonStat[]
+
+  @@unique([seasonId, name])
+}
+
+model Team {
+  id                  Int                  @id @default(autoincrement())
+  seasonId            Int
+  divisionId          Int?
+  name                String
+  logoUrl             String?
+  externalGameSheetId String?              @unique
+
+  season              Season               @relation(fields: [seasonId], references: [id])
+  division            Division?            @relation(fields: [divisionId], references: [id])
+  rosterEntries       RosterEntry[]
+  homeGames           Game[]               @relation("HomeTeam")
+  awayGames           Game[]               @relation("AwayTeam")
+  goalEvents          GoalEvent[]
+  penaltyEvents       PenaltyEvent[]
+  skaterStats         GameSkaterStat[]
+  goalieStats         GameGoalieStat[]
+  historicSeasonStats HistoricSeasonStat[]
+
+  @@unique([seasonId, name])
+}
+
+model Person {
+  id                  Int                  @id @default(autoincrement())
+  firstName           String
+  lastName            String
+  isGoalieSubList     Boolean              @default(false)
+  externalGameSheetId String?              @unique
+  createdAt           DateTime             @default(now())
+
+  rosterEntries       RosterEntry[]
+  officialGames       GameOfficial[]
+  goalsScored         GoalEvent[]          @relation("GoalScorer")
+  primaryAssists      GoalEvent[]          @relation("GoalAssist1")
+  secondaryAssists    GoalEvent[]          @relation("GoalAssist2")
+  penaltiesTaken      PenaltyEvent[]       @relation("PenaltyPlayer")
+  penaltiesServed     PenaltyEvent[]       @relation("PenaltyServedBy")
+  skaterGameStats     GameSkaterStat[]
+  goalieGameStats     GameGoalieStat[]
+  historicSeasonStats HistoricSeasonStat[]
+}
+
+model RosterEntry {
+  id           Int          @id @default(autoincrement())
+  seasonId     Int
+  teamId       Int
+  personId     Int
+  role         RosterRole   @default(SKATER)
+  status       RosterStatus @default(ACTIVE)
+  jerseyNumber String?
+  joinedAt     DateTime?
+  leftAt       DateTime?
+  notes        String?      // e.g., "Traded from Blue Team", "Injury replacement"
+
+  season       Season       @relation(fields: [seasonId], references: [id])
+  team         Team         @relation(fields: [teamId], references: [id])
+  person       Person       @relation(fields: [personId], references: [id])
+
+  @@index([seasonId, personId])
+  @@index([teamId, personId])
+}
+
+model Game {
+  id                  Int              @id @default(autoincrement())
+  seasonId            Int
+  divisionId          Int?
+  homeTeamId          Int?             // Nullable for practices
+  awayTeamId          Int?             // Nullable for practices
+  gameType            GameType         @default(REGULAR_SEASON)
+  status              GameStatus       @default(SCHEDULED)
+  statusNotes         String?          // e.g., "Ended early in 2nd period due to injury"
+  scheduledAt         DateTime?
+  location            String?          // Rink / sheet name
+  homeScore           Int?
+  awayScore           Int?
+  externalGameSheetId String?          @unique
+
+  season              Season           @relation(fields: [seasonId], references: [id])
+  division            Division?        @relation(fields: [divisionId], references: [id])
+  homeTeam            Team?            @relation("HomeTeam", fields: [homeTeamId], references: [id])
+  awayTeam            Team?            @relation("AwayTeam", fields: [awayTeamId], references: [id])
+  officials           GameOfficial[]
+  goalEvents          GoalEvent[]
+  penaltyEvents       PenaltyEvent[]
+  skaterStats         GameSkaterStat[]
+  goalieStats         GameGoalieStat[]
+
+  @@index([seasonId, scheduledAt])
+}
+
+model GameOfficial {
+  id       Int          @id @default(autoincrement())
+  gameId   Int
+  personId Int
+  role     OfficialRole
+
+  game     Game         @relation(fields: [gameId], references: [id])
+  person   Person       @relation(fields: [personId], references: [id])
+
+  @@unique([gameId, personId, role])
+}
+
+model GoalEvent {
+  id            Int     @id @default(autoincrement())
+  gameId        Int
+  teamId        Int
+  period        Int     // 1, 2, 3, 4 (OT), 5 (SO)
+  timeInPeriod  String  // e.g., "07:42"
+  scorerId      Int?
+  assist1Id     Int?
+  assist2Id     Int?
+  isPowerPlay   Boolean @default(false)
+  isShortHanded Boolean @default(false)
+  isEmptyNet    Boolean @default(false)
+  isGameWinner  Boolean @default(false)
+  isPenaltyShot Boolean @default(false)
+  isShootout    Boolean @default(false)
+
+  game          Game    @relation(fields: [gameId], references: [id])
+  team          Team    @relation(fields: [teamId], references: [id])
+  scorer        Person? @relation("GoalScorer", fields: [scorerId], references: [id])
+  assist1       Person? @relation("GoalAssist1", fields: [assist1Id], references: [id])
+  assist2       Person? @relation("GoalAssist2", fields: [assist2Id], references: [id])
+
+  @@index([gameId, period])
+}
+
+model PenaltyEvent {
+  id              Int          @id @default(autoincrement())
+  gameId          Int
+  teamId          Int
+  period          Int
+  timeInPeriod    String       // e.g., "09:04"
+  playerId        Int?         // Null for bench minors
+  servedById      Int?         // If another player serves the penalty
+  infraction      String       // e.g., "Tripping", "High Sticking"
+  penaltyClass    PenaltyClass @default(MINOR)
+  durationMinutes Float        // Float supports 1.5 (1:30) minors
+
+  game            Game         @relation(fields: [gameId], references: [id])
+  team            Team         @relation(fields: [teamId], references: [id])
+  player          Person?      @relation("PenaltyPlayer", fields: [playerId], references: [id])
+  servedBy        Person?      @relation("PenaltyServedBy", fields: [servedById], references: [id])
+
+  @@index([gameId, period])
+}
+
+model GameSkaterStat {
+  id           Int     @id @default(autoincrement())
+  gameId       Int
+  teamId       Int
+  personId     Int
+  jerseyNumber String?
+  goals        Int     @default(0)
+  assists      Int     @default(0)
+  points       Int     @default(0)
+  pim          Float   @default(0)
+  ppGoals      Int     @default(0)
+  shGoals      Int     @default(0)
+  gwg          Int     @default(0)
+  shots        Int?
+
+  game         Game    @relation(fields: [gameId], references: [id])
+  team         Team    @relation(fields: [teamId], references: [id])
+  person       Person  @relation(fields: [personId], references: [id])
+
+  @@unique([gameId, teamId, personId])
+}
+
+model GameGoalieStat {
+  id            Int             @id @default(autoincrement())
+  gameId        Int
+  teamId        Int
+  personId      Int
+  isSub         Boolean         @default(false)
+  shotsAgainst  Int?
+  saves         Int?
+  goalsAgainst  Int             @default(0)
+  minutesPlayed Float?
+  decision      GoalieDecision?
+
+  game          Game            @relation(fields: [gameId], references: [id])
+  team          Team            @relation(fields: [teamId], references: [id])
+  person        Person          @relation(fields: [personId], references: [id])
+
+  @@unique([gameId, teamId, personId])
+}
+
+model HistoricSeasonStat {
+  id           Int       @id @default(autoincrement())
+  seasonId     Int
+  divisionId   Int?
+  teamId       Int?
+  personId     Int
+  gameType     GameType  @default(REGULAR_SEASON)
+  isGoalie     Boolean   @default(false)
+  gamesPlayed  Int?
+  goals        Int?
+  assists      Int?
+  points       Int?
+  pim          Float?
+  wins         Int?
+  losses       Int?
+  ties         Int?
+  goalsAgainst Int?
+  saves        Int?
+  shutouts     Int?
+  sourceFile   String?   // Tracks which Excel/CSV file this row came from
+
+  season       Season    @relation(fields: [seasonId], references: [id])
+  division     Division? @relation(fields: [divisionId], references: [id])
+  team         Team?     @relation(fields: [teamId], references: [id])
+  person       Person    @relation(fields: [personId], references: [id])
+
+  @@index([seasonId, personId])
+}
