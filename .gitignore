@@ -41,4 +41,7 @@ yarn-error.log*
 next-env.d.ts
 node_modules/
 dist/
-.env
+.env*
+.playwright-profile/
+scripts/scraper/schedule-dry-run.json
+repomix-output.xml

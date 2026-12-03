@@ -22,6 +22,16 @@ hockey-stats-hub/
 └── README.md                # Setup instructions, scripts, and project overview
 ```
 
+## Tech Stack
+
+| Layer | Tool | Why It Fits |
+| :--- | :--- | :--- |
+| Website & API | Next.js (TypeScript) | Handles both the frontend UI and backend API routes in one codebase. |
+| Database | Neon (PostgreSQL) | Free tier includes 1 GB storage, 100 compute-hours/month, and database branching for safe testing. |
+| Database ORM | Prisma (or Drizzle) | Defines your tables in code, manages migrations, and gives you autocomplete for every query. |
+| UI Scraper | Playwright | Runs a headless Chromium browser to render JavaScript-heavy GameSheet pages and extract stats. |
+| Historic Imports | SheetJS (`xlsx`) + `csv-parse` | Reads `.xlsx` and `.csv` files directly in TypeScript so you can clean and insert them via Prisma. |
+
 ## Database Schema
 
 This project uses PostgreSQL (hosted on Neon) managed via Prisma 8 (`prisma/contract.prisma`). The schema is designed for a draft league where divisions, teams, and rosters change every season, while supporting three levels of stat granularity: full play-by-play events, per-game box scores, and historic season-only totals.

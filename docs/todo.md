@@ -1,0 +1,79 @@
+## Stage 1 - Current Season Stat Tracking Website
+- [ ] Current CIDL Season Historic (current/live)
+    - [ ] Scrape Schedule
+    - [ ] Store Schedule in Neon
+    - [ ] Scrape GameSheets
+    - [ ] Store People in Neon
+    - [ ] Store Player Stats in Neon
+    - [ ] Store Goalie Stats in Neon
+    - [ ] Store ref/statkeepers in Neon
+    - [ ] Validate data matches Crossbar to DMAHockey Hub
+- [ ] Current CIDL Season Incremental (current/live)
+    - [ ] Scrape new Game Data
+    - [ ] Verify Crossbar Games match DMAHockey historic
+    - [ ] Upload incremental Game Data
+    - [ ] Scrape new Game Sheets
+    - [ ] Verify Crossbar Player Stats match DMAHockey historic
+    - [ ] Upload incremental Player/Goalie/ref/statkeepers Stats
+    - [ ] Verify Crossbar Player Aggregations match DMAHockey
+- [ ] Current CIDL Season Website UI
+    - [ ] Build website framework/CSS/Look and feel
+    - [ ] Add schedule page
+    - [ ] Show upcoming games on website
+    - [ ] Show previous week's game results on website
+    - [ ] Add division standings page
+    - [ ] Build player stat aggregation page
+    - [ ] Build goalie stat aggregation page
+    - [ ] Build dynamic team pages for rosters/schedule/etc.
+      
+## Stage 1.5 - Weekly Updates Email
+- [ ] CIDL Hockey Reference-type Weekly Email
+    - [ ] Finalize default stats to track
+    - [ ] Create email template
+    - [ ] Website updates blurb for what's new regarding additional stats
+    - [ ] Create list of "Stat of the Week" candidates
+    - [ ] Create list of "Milestone" candidates
+    - [ ] Generate prototype email to share with board/captains for buy-in
+    - [ ] Coordinate Person/Player headshots
+      
+## Stage 2 - Historic Data Load
+- [ ] 2025-26 CIDL Season
+    - [ ] Acquire Schedule
+    - [ ] Acquire Game data
+    - [ ] Acquire Player data
+    - [ ] Acquire Goalie data
+    - [ ] Validate data completeness (full season, playoffs)
+    - [ ] Load Schedule
+    - [ ] Load Game data
+    - [ ] Load Player data
+    - [ ] Load Goalie data
+    - [ ] Ensure person/player matching
+    - [ ] Validate aggregations are accurate
+- [ ] 2024-25 CIDL Season
+- [ ] 2023-24 CIDL Season
+- [ ] 2022-23 CIDL Season
+- [ ] 2021-22 CIDL Season
+- [ ] 2020-21 CIDL Season
+- [ ] 2019-20 CIDL Season
+- [ ] 2018-19 CIDL Season
+- [ ] 2017-18 CIDL Season
+      
+## Stage 3 - Show Historic
+- [ ] Ensure person/player matching across seasons
+- [ ] Photos for person (showing latest if multiple seasons)
+- [ ] Build Historic Team Page
+    - [ ] First season
+    - [ ] All-Time Record
+    - [ ] Championships
+    - [ ] All-Time Franchise Leaders
+    - [ ] Captains
+    - [ ] Jerseys/Logos
+- [ ] Build Person page that pulls in all data
+    - [ ] Career Stats
+    - [ ] Stat breakdown by season (team)
+    - [ ] Championships
+- [ ] Trophy Room by Season and Division
+    - [ ] League Champion
+    - [ ] Best Regular Season Record
+    - [ ] Top n in Goals/Assists/Points
+    - [ ] Top n in GAA

@@ -1,0 +1,14 @@
+{
+  "ignore": {
+    "customPatterns": [
+      ".agents/**",
+      ".claude/**",
+      ".cursor/**",
+      ".devin/**",
+      "migrations/snapshots/**",
+      "src/prisma/contract.json",
+      "src/prisma/contract.d.ts",
+      "public/**"
+    ]
+  }
+}
