@@ -15,8 +15,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'CIDL Hockey Stats Hub',
-  description: 'Standings, schedule, box scores, and player leaderboards for the CIDL draft league.',
+  title: 'Des Moines Adult Hockey Stats Hub',
+  description: 'Standings, schedule, box scores, and player leaderboards for the CIDL league.',
 };
 
 export default function RootLayout({

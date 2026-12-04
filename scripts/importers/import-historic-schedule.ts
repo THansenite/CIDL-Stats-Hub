@@ -34,8 +34,10 @@ const MONTHS: Record<string, number> = {
 };
 
 function cleanTeamName(raw: string): string {
-  // Strips trailing record like " (11-6-1)" or " (4-14-0)"
-  return raw.replace(/\s*\(\d+-\d+-\d+\)\s*$/, '').trim();
+  return raw
+    .replace(/\s*\(\d+-\d+-\d+\)\s*$/, '') // strip trailing (W-L-T)
+    .replace(/^the\s+/i, '')               // strip leading "The "
+    .trim();
 }
 
 function parseCentralDateTime(
@@ -226,7 +228,7 @@ async function main() {
         seasonId = existingSeason.id;
       } else {
         const created = await db.orm.public.Season.create({
-          name: `CIDL ${row.season}`,
+          name: `${row.season} CIDL Winter`,
           externalGameSheetId: externalSeasonId,
         });
         seasonId = created.id;

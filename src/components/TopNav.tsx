@@ -10,6 +10,11 @@ const NAV_ITEMS = [
     label: 'Schedule',
     match: (p: string) => p.startsWith('/schedule') || p.startsWith('/games'),
   },
+  {
+    href: '/historic',
+    label: 'Historic',
+    match: (p: string) => p.startsWith('/historic'),
+  },
 ];
 
 export default function TopNav() {
@@ -23,7 +28,7 @@ export default function TopNav() {
           className="flex items-center gap-2 text-sm font-bold tracking-tight text-white hover:text-sky-400 transition-colors"
         >
           <span className="inline-block h-2 w-2 rounded-full bg-sky-400" />
-          CIDL Stats Hub
+          DMAHockey Stats Hub
         </Link>
 
         <div className="flex items-center gap-1">
