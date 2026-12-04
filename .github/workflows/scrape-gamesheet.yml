@@ -2,8 +2,8 @@ name: Scrape GameSheet Stats
 
 on:
   schedule:
-    # Runs daily at 06:00 UTC (12:00 AM CST / 1:00 AM CDT)
-    - cron: '0 6 * * *'
+    # Runs at 06:00 UTC (12:00 AM CST / 1:00 AM CDT) after Sunday games
+    - cron: '0 6 * * MON'
   # Allows manual test runs from the GitHub Actions tab
   workflow_dispatch:
 
