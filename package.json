@@ -6,8 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint",
-    "scrape": "tsx scripts/scraper/index.ts",
+    "lint": "eslint","scrape:schedule": "tsx scripts/scraper/scrape-schedule.ts",
+    "scrape:schedule:dry": "tsx scripts/scraper/scrape-schedule.ts --dry-run",
+    "scrape:boxscore": "tsx scripts/scraper/scrape-boxscore.ts",
+    "scrape:boxscore:dry": "tsx scripts/scraper/scrape-boxscore.ts --dry-run",
     "postinstall": "prisma skills sync || exit 0",
     "contract:emit": "prisma contract emit"
   },

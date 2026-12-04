@@ -1,7 +1,7 @@
 ## Stage 1 - Current Season Stat Tracking Website
 - [ ] Current CIDL Season Historic (current/live)
-    - [ ] Scrape Schedule
-    - [ ] Store Schedule in Neon
+    - [x] Scrape Schedule
+    - [x] Store Schedule in Neon
     - [ ] Scrape GameSheets
     - [ ] Store People in Neon
     - [ ] Store Player Stats in Neon
