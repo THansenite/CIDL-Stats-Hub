@@ -84,6 +84,45 @@ function SortHeader<K extends string>({
   );
 }
 
+function takeTopWithTies<T>(
+  items: T[],
+  limit: number,
+  compare: (a: T, b: T) => number
+): T[] {
+  const sorted = [...items].sort(compare);
+  if (sorted.length <= limit) return sorted;
+
+  const cutoffItem = sorted[limit - 1];
+  const result = sorted.slice(0, limit);
+
+  // Include anyone immediately after the cutoff who is completely tied on all criteria
+  for (let i = limit; i < sorted.length; i++) {
+    if (compare(sorted[i], cutoffItem) === 0) {
+      result.push(sorted[i]);
+    } else {
+      break;
+    }
+  }
+
+  return result;
+}
+
+// Skaters: Points (desc) -> Goals (desc) -> Assists (desc)
+function compareSkaters(a: SkaterLeader, b: SkaterLeader): number {
+  return b.pts - a.pts || b.g - a.g || b.a - a.a;
+}
+
+// Goalies: GAA (asc, nulls last) -> SV% (desc, nulls last)
+function compareGoalies(a: GoalieLeader, b: GoalieLeader): number {
+  const gaaA = a.gaa ?? Number.POSITIVE_INFINITY;
+  const gaaB = b.gaa ?? Number.POSITIVE_INFINITY;
+  if (gaaA !== gaaB) return gaaA - gaaB;
+
+  const svA = a.svPct ?? -1;
+  const svB = b.svPct ?? -1;
+  return svB - svA;
+}
+
 export default function LeagueDashboard({
   seasonName,
   standingsByDivision,
@@ -98,6 +137,7 @@ export default function LeagueDashboard({
 
   const [selectedDivision, setSelectedDivision] = useState<string>('All');
   const [showAllSkaters, setShowAllSkaters] = useState<boolean>(false);
+  const [showAllGoalies, setShowAllGoalies] = useState<boolean>(false);
 
   const [standingSort, setStandingSort] = useState<SortState<StandingSortKey>>({
     key: 'pts',
@@ -107,7 +147,7 @@ export default function LeagueDashboard({
     key: 'pts',
     dir: 'desc',
   });
-const [goalieSort, setGoalieSort] = useState<SortState<GoalieSortKey>>({
+  const [goalieSort, setGoalieSort] = useState<SortState<GoalieSortKey>>({
     key: 'gaa',
     dir: 'asc',
   });
@@ -144,43 +184,49 @@ const [goalieSort, setGoalieSort] = useState<SortState<GoalieSortKey>>({
     return result;
   }, [visibleDivisions, standingsByDivision, standingSort]);
 
-  const filteredSkaters = useMemo(() => {
-    const list =
+  const divisionSkaters = useMemo(
+    () =>
       selectedDivision === 'All'
         ? skaterLeaders
-        : skaterLeaders.filter((p) => p.divisionName === selectedDivision);
+        : skaterLeaders.filter((p) => p.divisionName === selectedDivision),
+    [skaterLeaders, selectedDivision]
+  );
 
-    return [...list].sort((a, b) => {
+  const topSkaters = useMemo(
+    () => takeTopWithTies(divisionSkaters, 10, compareSkaters),
+    [divisionSkaters]
+  );
+
+  const displayedSkaters = useMemo(() => {
+    const base = showAllSkaters ? divisionSkaters : topSkaters;
+    return [...base].sort((a, b) => {
       const primary = compareValues(a[skaterSort.key], b[skaterSort.key], skaterSort.dir);
       if (primary !== 0) return primary;
-      return b.pts - a.pts || b.g - a.g || a.gp - b.gp;
+      return compareSkaters(a, b);
     });
-  }, [skaterLeaders, selectedDivision, skaterSort]);
+  }, [showAllSkaters, divisionSkaters, topSkaters, skaterSort]);
 
-  const displayedSkaters = showAllSkaters
-    ? filteredSkaters
-    : filteredSkaters.slice(0, 25);
-
-const filteredGoalies = useMemo(() => {
-    const list =
+  const divisionGoalies = useMemo(
+    () =>
       selectedDivision === 'All'
         ? goalieLeaders
-        : goalieLeaders.filter((g) => g.divisionName === selectedDivision);
+        : goalieLeaders.filter((g) => g.divisionName === selectedDivision),
+    [goalieLeaders, selectedDivision]
+  );
 
-    return [...list].sort((a, b) => {
-      const primary = compareValues(
-        a[goalieSort.key],
-        b[goalieSort.key],
-        goalieSort.dir
-      );
+  const topGoalies = useMemo(
+    () => takeTopWithTies(divisionGoalies, 5, compareGoalies),
+    [divisionGoalies]
+  );
+
+  const displayedGoalies = useMemo(() => {
+    const base = showAllGoalies ? divisionGoalies : topGoalies;
+    return [...base].sort((a, b) => {
+      const primary = compareValues(a[goalieSort.key], b[goalieSort.key], goalieSort.dir);
       if (primary !== 0) return primary;
-
-      const gaaCmp = compareValues(a.gaa, b.gaa, 'asc');
-      if (gaaCmp !== 0) return gaaCmp;
-
-      return compareValues(a.svPct, b.svPct, 'desc');
+      return compareGoalies(a, b);
     });
-  }, [goalieLeaders, selectedDivision, goalieSort]);
+  }, [showAllGoalies, divisionGoalies, topGoalies, goalieSort]);
 
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100 px-4 py-8 sm:px-8">
@@ -308,16 +354,16 @@ const filteredGoalies = useMemo(() => {
             <h2 className="text-xl font-semibold text-white">
               Skater Leaders{' '}
               <span className="text-sm font-normal text-slate-400">
-                ({displayedSkaters.length} of {filteredSkaters.length})
+                ({displayedSkaters.length} of {divisionSkaters.length})
               </span>
             </h2>
-            {filteredSkaters.length > 25 && (
+            {topSkaters.length < divisionSkaters.length && (
               <button
                 type="button"
                 onClick={() => setShowAllSkaters((prev) => !prev)}
                 className="text-sm font-medium text-sky-400 hover:text-sky-300"
               >
-                {showAllSkaters ? 'Show Top 25' : `Show All ${filteredSkaters.length}`}
+                {showAllSkaters ? 'Show Top 10' : `Show All ${divisionSkaters.length}`}
               </button>
             )}
           </div>
@@ -375,12 +421,23 @@ const filteredGoalies = useMemo(() => {
 
         {/* Goalie Leaders */}
         <section className="space-y-4">
-          <h2 className="text-xl font-semibold text-white">
-            Goalie Leaders{' '}
-            <span className="text-sm font-normal text-slate-400">
-              ({filteredGoalies.length})
-            </span>
-          </h2>
+          <div className="flex items-center justify-between">
+            <h2 className="text-xl font-semibold text-white">
+              Goalie Leaders{' '}
+              <span className="text-sm font-normal text-slate-400">
+                ({displayedGoalies.length} of {divisionGoalies.length})
+              </span>
+            </h2>
+            {topGoalies.length < divisionGoalies.length && (
+              <button
+                type="button"
+                onClick={() => setShowAllGoalies((prev) => !prev)}
+                className="text-sm font-medium text-sky-400 hover:text-sky-300"
+              >
+                {showAllGoalies ? 'Show Top 5' : `Show All ${divisionGoalies.length}`}
+              </button>
+            )}
+          </div>
           <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900/60">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
@@ -399,7 +456,7 @@ const filteredGoalies = useMemo(() => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/70">
-                  {filteredGoalies.map((g) => (
+                  {displayedGoalies.map((g) => (
                     <tr
                       key={`${g.personId}-${g.teamName}`}
                       className="hover:bg-slate-800/40 transition-colors"
