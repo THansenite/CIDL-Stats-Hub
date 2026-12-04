@@ -8,10 +8,13 @@ export interface AllTimeTeamStanding {
   w: number;
   l: number;
   t: number;
+  winPct: number;
   pts: number;
   ptsPct: number;
   gf: number;
   ga: number;
+  gfPerGame: number;
+  gaPerGame: number;
   diff: number;
   pim: number;
 }
@@ -64,6 +67,9 @@ export async function getAllTimeStandings(): Promise<HistoricData> {
         ga: 0,
         diff: 0,
         pim: 0,
+        winPct: 0,
+        gfPerGame: 0,
+        gaPerGame: 0,
         seasonIds: new Set<number>(),
       };
       accMap.set(key, entry);
@@ -127,7 +133,10 @@ export async function getAllTimeStandings(): Promise<HistoricData> {
       ...row,
       seasonsPlayed: seasonIds.size,
       diff: row.gf - row.ga,
+      winPct: row.gp > 0 ? row.w / row.gp : 0,
       ptsPct: row.gp > 0 ? row.pts / (row.gp * 2) : 0,
+      gfPerGame: row.gp > 0 ? row.gf / row.gp : 0,
+      gaPerGame: row.gp > 0 ? row.ga / row.gp : 0,
     }))
     .sort(
       (a, b) =>
