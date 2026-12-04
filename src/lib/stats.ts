@@ -35,7 +35,6 @@ export interface SkaterLeader {
 export interface GoalieLeader {
   personId: number;
   name: string;
-  lastName: string;
   teamName: string;
   divisionName: string;
   gp: number;
@@ -79,7 +78,6 @@ export async function getLeagueDashboardData() {
   const personById = new Map(
     people.map((p) => [p.id, `${p.firstName} ${p.lastName}`.trim()])
   );
-  const lastNameById = new Map(people.map((p) => [p.id, p.lastName.trim()]));
 
   // 3. Compute Team Standings (2 pts Win, 1 pt Tie, 0 pts Loss)
   const standingMap = new Map<number, TeamStanding>();
@@ -252,13 +250,12 @@ const skaterLeaders = Array.from(skaterMap.values()).sort(
           : null,
     }))
     .sort((a, b) => {
-      const gaaCmp = (a.gaa ?? Number.POSITIVE_INFINITY) - (b.gaa ?? Number.POSITIVE_INFINITY);
+      const gaaCmp =
+        (a.gaa ?? Number.POSITIVE_INFINITY) -
+        (b.gaa ?? Number.POSITIVE_INFINITY);
       if (gaaCmp !== 0) return gaaCmp;
 
-      const svCmp = (b.svPct ?? -1) - (a.svPct ?? -1);
-      if (svCmp !== 0) return svCmp;
-
-      return a.lastName.localeCompare(b.lastName);
+      return (b.svPct ?? -1) - (a.svPct ?? -1);
     });
 
   return {
