@@ -1,13 +1,13 @@
 ## Stage 1 - Current Season Stat Tracking Website
-- [ ] Current CIDL Season Historic (current/live)
+- [x] Current CIDL Season Historic (current/live)
     - [x] Scrape Schedule
     - [x] Store Schedule in Neon
-    - [ ] Scrape GameSheets
-    - [ ] Store People in Neon
-    - [ ] Store Player Stats in Neon
-    - [ ] Store Goalie Stats in Neon
-    - [ ] Store ref/statkeepers in Neon
-    - [ ] Validate data matches Crossbar to DMAHockey Hub
+    - [x] Scrape GameSheets
+    - [x] Store People in Neon
+    - [x] Store Player Stats in Neon
+    - [x] Store Goalie Stats in Neon
+    - [x] Store ref/statkeepers in Neon
+    - [x] Validate data matches Crossbar to DMAHockey Hub
 - [ ] Current CIDL Season Incremental (current/live)
     - [ ] Scrape new Game Data
     - [ ] Verify Crossbar Games match DMAHockey historic
@@ -17,13 +17,13 @@
     - [ ] Upload incremental Player/Goalie/ref/statkeepers Stats
     - [ ] Verify Crossbar Player Aggregations match DMAHockey
 - [ ] Current CIDL Season Website UI
-    - [ ] Build website framework/CSS/Look and feel
+    - [x] Build website framework/CSS/Look and feel
     - [ ] Add schedule page
     - [ ] Show upcoming games on website
     - [ ] Show previous week's game results on website
-    - [ ] Add division standings page
-    - [ ] Build player stat aggregation page
-    - [ ] Build goalie stat aggregation page
+    - [x] Add division standings page
+    - [x] Build player stat aggregation page
+    - [x] Build goalie stat aggregation page
     - [ ] Build dynamic team pages for rosters/schedule/etc.
       
 ## Stage 1.5 - Weekly Updates Email
