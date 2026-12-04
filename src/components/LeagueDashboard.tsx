@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import type {
   GoalieLeader,
@@ -264,7 +265,12 @@ const filteredGoalies = useMemo(() => {
                           className="hover:bg-slate-800/40 transition-colors"
                         >
                           <td className="px-4 py-3 font-medium text-white">
-                            {team.teamName}
+                            <Link
+                              className="hover:text-sky-400 transition-colors"
+                              href={`/teams/${team.teamId}`}
+                            >
+                              {team.teamName}
+                            </Link>
                           </td>
                           <td className="px-3 py-3 text-right text-slate-300">{team.gp}</td>
                           <td className="px-3 py-3 text-right text-slate-300">{team.w}</td>
@@ -340,7 +346,14 @@ const filteredGoalies = useMemo(() => {
                       className="hover:bg-slate-800/40 transition-colors"
                     >
                       <td className="px-4 py-2.5 text-slate-500">{idx + 1}</td>
-                      <td className="px-4 py-2.5 font-medium text-white">{p.name}</td>
+                      <td className="px-4 py-2.5 font-medium text-white">
+                        <Link
+                          className="hover:text-sky-400 transition-colors"
+                          href={`/players/${p.personId}`}
+                        >
+                          {p.name}
+                        </Link>
+                      </td>
                       <td className="px-4 py-2.5 text-slate-300">{p.teamName}</td>
                       <td className="px-3 py-2.5 text-slate-400">{p.divisionName}</td>
                       <td className="px-3 py-2.5 text-right text-slate-300">{p.gp}</td>
@@ -391,7 +404,14 @@ const filteredGoalies = useMemo(() => {
                       key={`${g.personId}-${g.teamName}`}
                       className="hover:bg-slate-800/40 transition-colors"
                     >
-                      <td className="px-4 py-2.5 font-medium text-white">{g.name}</td>
+                      <td className="px-4 py-2.5 font-medium text-white">
+                        <Link
+                          className="hover:text-sky-400 transition-colors"
+                          href={`/players/${g.personId}`}
+                        >
+                          {g.name}
+                        </Link>
+                      </td>
                       <td className="px-4 py-2.5 text-slate-300">{g.teamName}</td>
                       <td className="px-3 py-2.5 text-slate-400">{g.divisionName}</td>
                       <td className="px-3 py-2.5 text-right text-slate-300">{g.gp}</td>

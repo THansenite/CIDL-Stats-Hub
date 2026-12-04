@@ -66,7 +66,14 @@ function SkaterTable({
             {skaters.map((s) => (
               <tr key={s.id} className="hover:bg-slate-800/40">
                 <td className="px-3 py-2 text-slate-500">{s.jerseyNumber ?? '—'}</td>
-                <td className="px-3 py-2 font-medium text-white">{s.name}</td>
+                <td className="px-3 py-2 font-medium text-white">
+                  <Link
+                    className="hover:text-sky-400 transition-colors"
+                    href={`/players/${s.personId}`}
+                  >
+                    {s.name}
+                  </Link>
+                </td>
                 <td className="px-2.5 py-2 text-right text-slate-300">{s.goals}</td>
                 <td className="px-2.5 py-2 text-right text-slate-300">{s.assists}</td>
                 <td className="px-2.5 py-2 text-right font-bold text-sky-400">
@@ -113,7 +120,12 @@ function GoalieTable({
             {goalies.map((g) => (
               <tr key={g.id} className="hover:bg-slate-800/40">
                 <td className="px-3 py-2 font-medium text-white">
-                  {g.name}
+                  <Link
+                    className="hover:text-sky-400 transition-colors"
+                    href={`/players/${g.personId}`}
+                  >
+                    {g.name}
+                  </Link>
                   {g.isSub && (
                     <span className="ml-2 rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-300">
                       Sub
@@ -193,7 +205,9 @@ async function BoxScoreContent({
                   Visitor
                 </p>
                 <h1 className="mt-1 text-xl font-bold text-white sm:text-2xl">
-                  {game.awayTeam.name}
+                  <Link href={`/teams/${game.awayTeam.id}`}>
+                    {game.awayTeam.name}
+                  </Link>
                 </h1>
               </div>
 
@@ -213,7 +227,9 @@ async function BoxScoreContent({
                   Home
                 </p>
                 <h1 className="mt-1 text-xl font-bold text-white sm:text-2xl">
-                  {game.homeTeam.name}
+                  <Link href={`/teams/${game.homeTeam.id}`}>
+                    {game.homeTeam.name}
+                  </Link>
                 </h1>
               </div>
             </div>
