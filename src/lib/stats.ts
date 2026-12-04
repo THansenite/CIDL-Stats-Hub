@@ -4,6 +4,11 @@ import { db } from '@/prisma/db';
 const ACTIVE_SEASON_EXTERNAL_ID = '15916';
 const REGULATION_MINUTES = 54; // 3 x 18-minute periods
 
+export interface SeasonOption {
+  id: number;
+  name: string;
+}
+
 export interface TeamStanding {
   teamId: number;
   teamName: string;
@@ -48,16 +53,25 @@ export interface GoalieLeader {
   gaa: number | null;
 }
 
-export async function getLeagueDashboardData() {
-  // 1. Load active season (fallback to first season if 15916 isn't found)
+export async function getLeagueDashboardData(requestedSeasonId?: number) {
+  // 1. Load all seasons (newest first) and resolve the selected season
+  const allSeasons = await db.orm.public.Season.all();
+  const seasons: SeasonOption[] = [...allSeasons]
+    .sort((a, b) => b.name.localeCompare(a.name))
+    .map((s) => ({ id: s.id, name: s.name }));
+
   const season =
-    (await db.orm.public.Season.where({
-      externalGameSheetId: ACTIVE_SEASON_EXTERNAL_ID,
-    }).first()) ?? (await db.orm.public.Season.all())[0];
+    (requestedSeasonId
+      ? allSeasons.find((s) => s.id === requestedSeasonId)
+      : undefined) ??
+    allSeasons.find((s) => s.externalGameSheetId === ACTIVE_SEASON_EXTERNAL_ID) ??
+    allSeasons[0];
 
   if (!season) {
     return {
       seasonName: 'No Season Found',
+      selectedSeasonId: 0,
+      seasons: [] as SeasonOption[],
       standingsByDivision: {} as Record<string, TeamStanding[]>,
       skaterLeaders: [] as SkaterLeader[],
       goalieLeaders: [] as GoalieLeader[],
@@ -66,12 +80,15 @@ export async function getLeagueDashboardData() {
   }
 
   // 2. Fetch season entities in parallel
-  const [divisions, teams, finalGames, people] = await Promise.all([
+  const [divisions, teams, allFinalGames, people] = await Promise.all([
     db.orm.public.Division.where({ seasonId: season.id }).all(),
     db.orm.public.Team.where({ seasonId: season.id }).all(),
     db.orm.public.Game.where({ seasonId: season.id, status: 'FINAL' }).all(),
     db.orm.public.Person.all(),
   ]);
+
+  // Exclude practice games from standings, game counts, and leaderboards
+  const finalGames = allFinalGames.filter((g) => g.gameType !== 'PRACTICE');
 
   const divisionById = new Map(divisions.map((d) => [d.id, d.name]));
   const teamById = new Map(teams.map((t) => [t.id, t]));
@@ -148,7 +165,7 @@ export async function getLeagueDashboardData() {
     );
   }
 
-  // 4. Load box score stats for all FINAL games in this season
+  // 4. Load box score stats for all non-practice FINAL games in this season
   const finalGameIds = new Set(finalGames.map((g) => g.id));
   const [allSkaterStats, allGoalieStats] = await Promise.all([
     db.orm.public.GameSkaterStat.all(),
@@ -191,8 +208,8 @@ export async function getLeagueDashboardData() {
     entry.gwg += s.gwg;
   }
 
-const skaterLeaders = Array.from(skaterMap.values()).sort(
-    (a, b) => b.pts - a.pts || b.g - a.g || a.gp - b.gp
+  const skaterLeaders = Array.from(skaterMap.values()).sort(
+    (a, b) => b.pts - a.pts || b.g - a.g || b.a - a.a
   );
 
   // 6. Aggregate Goalie Leaderboards
@@ -260,6 +277,8 @@ const skaterLeaders = Array.from(skaterMap.values()).sort(
 
   return {
     seasonName: season.name,
+    selectedSeasonId: season.id,
+    seasons,
     standingsByDivision,
     skaterLeaders,
     goalieLeaders,

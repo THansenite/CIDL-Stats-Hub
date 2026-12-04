@@ -1,15 +1,19 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import type {
   GoalieLeader,
+  SeasonOption,
   SkaterLeader,
   TeamStanding,
 } from '@/lib/stats';
 
 interface LeagueDashboardProps {
   seasonName: string;
+  selectedSeasonId: number;
+  seasons: SeasonOption[];
   standingsByDivision: Record<string, TeamStanding[]>;
   skaterLeaders: SkaterLeader[];
   goalieLeaders: GoalieLeader[];
@@ -125,11 +129,15 @@ function compareGoalies(a: GoalieLeader, b: GoalieLeader): number {
 
 export default function LeagueDashboard({
   seasonName,
+  selectedSeasonId,
+  seasons,
   standingsByDivision,
   skaterLeaders,
   goalieLeaders,
   finalGamesCount,
 }: LeagueDashboardProps) {
+  const router = useRouter();
+
   const divisionNames = useMemo(
     () => Object.keys(standingsByDivision).sort(),
     [standingsByDivision]
@@ -151,6 +159,13 @@ export default function LeagueDashboard({
     key: 'gaa',
     dir: 'asc',
   });
+
+  function handleSeasonChange(nextSeasonId: string) {
+    setSelectedDivision('All');
+    setShowAllSkaters(false);
+    setShowAllGoalies(false);
+    router.push(`/?season=${nextSeasonId}`);
+  }
 
   function toggleSort<K extends string>(
     setter: React.Dispatch<React.SetStateAction<SortState<K>>>,
@@ -231,7 +246,7 @@ export default function LeagueDashboard({
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100 px-4 py-8 sm:px-8">
       <div className="mx-auto max-w-6xl space-y-10">
-        {/* Header + Division Filter Tabs */}
+        {/* Header + Season Selector + Division Filter Tabs */}
         <header className="flex flex-col gap-4 border-b border-slate-800 pb-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-sky-400">
@@ -246,24 +261,41 @@ export default function LeagueDashboard({
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            {['All', ...divisionNames].map((div) => {
-              const active = selectedDivision === div;
-              return (
-                <button
-                  key={div}
-                  type="button"
-                  onClick={() => setSelectedDivision(div)}
-                  className={`rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors ${
-                    active
-                      ? 'bg-sky-500 text-slate-950'
-                      : 'border border-slate-800 bg-slate-900 text-slate-300 hover:border-slate-700 hover:text-white'
-                  }`}
-                >
-                  {div}
-                </button>
-              );
-            })}
+          <div className="flex flex-wrap items-center gap-3">
+            {seasons.length > 0 && (
+              <select
+                aria-label="Select Season"
+                value={selectedSeasonId}
+                onChange={(e) => handleSeasonChange(e.target.value)}
+                className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm font-medium text-white focus:border-sky-500 focus:outline-none"
+              >
+                {seasons.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            <div className="flex flex-wrap gap-2">
+              {['All', ...divisionNames].map((div) => {
+                const active = selectedDivision === div;
+                return (
+                  <button
+                    key={div}
+                    type="button"
+                    onClick={() => setSelectedDivision(div)}
+                    className={`rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors ${
+                      active
+                        ? 'bg-sky-500 text-slate-950'
+                        : 'border border-slate-800 bg-slate-900 text-slate-300 hover:border-slate-700 hover:text-white'
+                    }`}
+                  >
+                    {div}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </header>
 
