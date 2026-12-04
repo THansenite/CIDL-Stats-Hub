@@ -29,8 +29,8 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Scrape schedule and box scores into Neon
-              env:
-                DATABASE_URL: ${{ secrets.DATABASE_URL }}
-              run: |
-                xvfb-run --auto-servernum npm run scrape:schedule
-                xvfb-run --auto-servernum npm run scrape:boxscore
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          xvfb-run --auto-servernum npm run scrape:schedule
+          xvfb-run --auto-servernum npm run scrape:boxscore
