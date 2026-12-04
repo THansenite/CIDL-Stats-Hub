@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import TopNav from '@/components/TopNav';
@@ -28,7 +29,13 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} min-h-screen bg-slate-950 text-slate-100 antialiased`}
       >
-        <TopNav />
+        <Suspense
+          fallback={
+            <nav className="sticky top-0 z-40 h-14 border-b border-slate-800 bg-slate-950/90 backdrop-blur" />
+          }
+        >
+          <TopNav />
+        </Suspense>
         {children}
       </body>
     </html>
