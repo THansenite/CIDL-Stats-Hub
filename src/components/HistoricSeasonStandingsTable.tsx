@@ -40,10 +40,10 @@ export default function HistoricSeasonStandingsTable({
   seasonStandings: SingleSeasonTeamStanding[];
 }) {
   const [showCurrentTeams, setShowCurrentTeams] = useState<boolean>(true);
-  const [sort, setSort] = useState<{ key: SortKey; dir: SortDir }>({
-    key: 'pts',
-    dir: 'desc',
-  });
+const [sort, setSort] = useState<{ key: SortKey; dir: SortDir }>({
+  key: 'winPct',
+  dir: 'desc',
+});
 
   function handleSort(key: SortKey, defaultDir: SortDir = 'desc') {
     setSort((prev) =>
