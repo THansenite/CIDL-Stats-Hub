@@ -11,10 +11,13 @@ type SortKey =
   | 'w'
   | 'l'
   | 't'
+  | 'winPct'
   | 'pts'
   | 'ptsPct'
   | 'gf'
   | 'ga'
+  | 'gfPerGame'
+  | 'gaPerGame'
   | 'diff'
   | 'pim';
 
@@ -116,6 +119,12 @@ export default function HistoricStandingsTable({
                 T{arrow('t')}
               </th>
               <th
+                className={`px-3 py-3 ${thClass('winPct')}`}
+                onClick={() => handleSort('winPct')}
+              >
+                WIN%{arrow('winPct')}
+              </th>
+              <th
                 className={`px-3 py-3 font-bold text-white ${thClass('pts')}`}
                 onClick={() => handleSort('pts')}
               >
@@ -138,6 +147,18 @@ export default function HistoricStandingsTable({
                 onClick={() => handleSort('ga', 'asc')}
               >
                 GA{arrow('ga')}
+              </th>
+              <th
+                className={`px-3 py-3 ${thClass('gfPerGame')}`}
+                onClick={() => handleSort('gfPerGame')}
+              >
+                GF/G{arrow('gfPerGame')}
+              </th>
+              <th
+                className={`px-3 py-3 ${thClass('gaPerGame')}`}
+                onClick={() => handleSort('gaPerGame', 'asc')}
+              >
+                GA/G{arrow('gaPerGame')}
               </th>
               <th
                 className={`px-3 py-3 ${thClass('diff')}`}
@@ -178,6 +199,9 @@ export default function HistoricStandingsTable({
                 <td className="px-3 py-2.5 text-right text-slate-300">
                   {team.t}
                 </td>
+                <td className="px-3 py-2.5 text-right text-slate-300">
+                  {team.winPct.toFixed(3)}
+                </td>
                 <td className="px-3 py-2.5 text-right font-bold text-sky-400">
                   {team.pts}
                 </td>
@@ -189,6 +213,12 @@ export default function HistoricStandingsTable({
                 </td>
                 <td className="px-3 py-2.5 text-right text-slate-300">
                   {team.ga}
+                </td>
+                <td className="px-3 py-2.5 text-right text-slate-300">
+                  {team.gfPerGame.toFixed(2)}
+                </td>
+                <td className="px-3 py-2.5 text-right text-slate-300">
+                  {team.gaPerGame.toFixed(2)}
                 </td>
                 <td
                   className={`px-3 py-2.5 text-right font-medium ${
