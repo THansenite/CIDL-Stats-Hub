@@ -13,7 +13,11 @@
     "scrape:boxscore:dry": "tsx scripts/scraper/scrape-boxscore.ts --dry-run",
     "postinstall": "prisma skills sync || exit 0",
     "contract:emit": "prisma contract emit",
-    "import:historic-schedule": "tsx scripts/importers/import-historic-schedule.ts"
+    "import:historic-schedule": "tsx scripts/importers/import-historic-schedule.ts",
+    "import:2024-25": "tsx scripts/importers/import-2024-25-cidl.ts",
+    "import:2023-24": "tsx scripts/importers/import-2023-24-stats.ts",
+    "import:17-19": "tsx scripts/importers/import-17-19-stats.ts",
+    "import:2025-26": "tsx scripts/importers/import-2025-26-stats.ts"
   },
   "dependencies": {
     "@prisma/orm-postgres": "^8.0.0-rc.25",

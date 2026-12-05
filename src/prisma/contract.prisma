@@ -281,6 +281,9 @@ model HistoricSeasonStat {
   assists      Int?
   points       Int?
   pim          Float?
+  ppGoals     Int?
+  shGoals     Int?
+  gwg         Int?
   wins         Int?
   losses       Int?
   ties         Int?

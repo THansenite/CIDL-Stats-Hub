@@ -1355,6 +1355,13 @@
                   "kind": "scalar"
                 }
               },
+              "gwg": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -1397,6 +1404,13 @@
                   "kind": "scalar"
                 }
               },
+              "ppGoals": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
               "saves": {
                 "nullable": true,
                 "type": {
@@ -1406,6 +1420,13 @@
               },
               "seasonId": {
                 "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "shGoals": {
+                "nullable": true,
                 "type": {
                   "codecId": "pg/int4@1",
                   "kind": "scalar"
@@ -1533,6 +1554,9 @@
                 "goalsAgainst": {
                   "column": "goalsAgainst"
                 },
+                "gwg": {
+                  "column": "gwg"
+                },
                 "id": {
                   "column": "id"
                 },
@@ -1551,11 +1575,17 @@
                 "points": {
                   "column": "points"
                 },
+                "ppGoals": {
+                  "column": "ppGoals"
+                },
                 "saves": {
                   "column": "saves"
                 },
                 "seasonId": {
                   "column": "seasonId"
+                },
+                "shGoals": {
+                  "column": "shGoals"
                 },
                 "shutouts": {
                   "column": "shutouts"
@@ -3652,6 +3682,11 @@
                   "dataType": "pg/int4",
                   "nullable": true
                 },
+                "gwg": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
                 "id": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
@@ -3690,6 +3725,11 @@
                   "dataType": "pg/int4",
                   "nullable": true
                 },
+                "ppGoals": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
                 "saves": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
@@ -3699,6 +3739,11 @@
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
                   "nullable": false
+                },
+                "shGoals": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
                 },
                 "shutouts": {
                   "codecId": "pg/int4@1",
@@ -4570,7 +4615,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "87e2ac1c8995f1802317bcdb8e26a66c76355bbf9c065d91129fb128d6a26eb7"
+    "storageHash": "1b472bec600f9f4e4954906b17615721ca3d059528b51bb9034f6cf2cae797dd"
   },
   "capabilities": {
     "postgres": {

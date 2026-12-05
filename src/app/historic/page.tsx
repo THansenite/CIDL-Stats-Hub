@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import { connection } from 'next/server';
 import { getAllTimeStandings } from '@/lib/historic';
 import HistoricTabs from '@/components/HistoricTabs';
+import { HistoricSubNav } from '@/components/HistoricSubNav';
 
 export default function HistoricPage() {
   return (
@@ -38,6 +39,8 @@ async function HistoricContent() {
             and {totalGames} completed games (including the current season).
           </p>
         </header>
+
+        <HistoricSubNav />
 
         <HistoricTabs
           standings={standings}

@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'87e2ac1c8995f1802317bcdb8e26a66c76355bbf9c065d91129fb128d6a26eb7'>;
+  StorageHashBase<'1b472bec600f9f4e4954906b17615721ca3d059528b51bb9034f6cf2cae797dd'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -525,14 +525,17 @@ export namespace Models {
     gamesPlayed: FieldOutputTypes['public']['HistoricSeasonStat']['gamesPlayed'];
     goals: FieldOutputTypes['public']['HistoricSeasonStat']['goals'];
     goalsAgainst: FieldOutputTypes['public']['HistoricSeasonStat']['goalsAgainst'];
+    gwg: FieldOutputTypes['public']['HistoricSeasonStat']['gwg'];
     id: FieldOutputTypes['public']['HistoricSeasonStat']['id'];
     isGoalie: FieldOutputTypes['public']['HistoricSeasonStat']['isGoalie'];
     losses: FieldOutputTypes['public']['HistoricSeasonStat']['losses'];
     personId: FieldOutputTypes['public']['HistoricSeasonStat']['personId'];
     pim: FieldOutputTypes['public']['HistoricSeasonStat']['pim'];
     points: FieldOutputTypes['public']['HistoricSeasonStat']['points'];
+    ppGoals: FieldOutputTypes['public']['HistoricSeasonStat']['ppGoals'];
     saves: FieldOutputTypes['public']['HistoricSeasonStat']['saves'];
     seasonId: FieldOutputTypes['public']['HistoricSeasonStat']['seasonId'];
+    shGoals: FieldOutputTypes['public']['HistoricSeasonStat']['shGoals'];
     shutouts: FieldOutputTypes['public']['HistoricSeasonStat']['shutouts'];
     sourceFile: FieldOutputTypes['public']['HistoricSeasonStat']['sourceFile'];
     teamId: FieldOutputTypes['public']['HistoricSeasonStat']['teamId'];
@@ -1568,6 +1571,12 @@ type ContractBase = Omit<
                   readonly nullable: true;
                   readonly many: false;
                 };
+                readonly gwg: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly id: {
                   readonly dataType: 'pg/int4';
                   readonly codecId: 'pg/int4@1';
@@ -1612,6 +1621,12 @@ type ContractBase = Omit<
                   readonly nullable: true;
                   readonly many: false;
                 };
+                readonly ppGoals: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly saves: {
                   readonly dataType: 'pg/int4';
                   readonly codecId: 'pg/int4@1';
@@ -1622,6 +1637,12 @@ type ContractBase = Omit<
                   readonly dataType: 'pg/int4';
                   readonly codecId: 'pg/int4@1';
                   readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly shGoals: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly shutouts: {
@@ -2989,6 +3010,10 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly gwg: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
               readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
@@ -3013,12 +3038,20 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly ppGoals: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
               readonly saves: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
               readonly seasonId: {
                 readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly shGoals: {
+                readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
               readonly shutouts: {
@@ -3099,14 +3132,17 @@ type ContractBase = Omit<
                 readonly gamesPlayed: { readonly column: 'gamesPlayed' };
                 readonly goals: { readonly column: 'goals' };
                 readonly goalsAgainst: { readonly column: 'goalsAgainst' };
+                readonly gwg: { readonly column: 'gwg' };
                 readonly id: { readonly column: 'id' };
                 readonly isGoalie: { readonly column: 'isGoalie' };
                 readonly losses: { readonly column: 'losses' };
                 readonly personId: { readonly column: 'personId' };
                 readonly pim: { readonly column: 'pim' };
                 readonly points: { readonly column: 'points' };
+                readonly ppGoals: { readonly column: 'ppGoals' };
                 readonly saves: { readonly column: 'saves' };
                 readonly seasonId: { readonly column: 'seasonId' };
+                readonly shGoals: { readonly column: 'shGoals' };
                 readonly shutouts: { readonly column: 'shutouts' };
                 readonly sourceFile: { readonly column: 'sourceFile' };
                 readonly teamId: { readonly column: 'teamId' };
