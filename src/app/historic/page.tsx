@@ -2,8 +2,7 @@
 import { Suspense } from 'react';
 import { connection } from 'next/server';
 import { getAllTimeStandings } from '@/lib/historic';
-import HistoricStandingsTable from '@/components/HistoricStandingsTable';
-import HistoricSeasonStandingsTable from '@/components/HistoricSeasonStandingsTable';
+import HistoricTabs from '@/components/HistoricTabs';
 
 export default function HistoricPage() {
   return (
@@ -26,7 +25,7 @@ async function HistoricContent() {
 
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100 px-4 py-8 sm:px-8">
-      <div className="mx-auto max-w-6xl space-y-12">
+      <div className="mx-auto max-w-6xl space-y-8">
         <header className="border-b border-slate-800 pb-6">
           <p className="text-xs font-semibold uppercase tracking-widest text-sky-400">
             CIDL Hockey Stats Hub
@@ -40,19 +39,10 @@ async function HistoricContent() {
           </p>
         </header>
 
-        <section className="space-y-4">
-          <h2 className="text-xl font-semibold text-white">
-            All-Time Standings
-          </h2>
-          <HistoricStandingsTable standings={standings} />
-        </section>
-
-        <section className="space-y-4">
-          <h2 className="text-xl font-semibold text-white">
-            Single-Season Team Records
-          </h2>
-          <HistoricSeasonStandingsTable seasonStandings={seasonStandings} />
-        </section>
+        <HistoricTabs
+          standings={standings}
+          seasonStandings={seasonStandings}
+        />
       </div>
     </main>
   );

@@ -5,7 +5,8 @@ const ACTIVE_SEASON_EXTERNAL_ID = '15916';
 
 export interface AllTimeTeamStanding {
   teamName: string;
-  seasonsPlayed: number;
+  isActive: boolean;
+  seasonsPlayed: number;    
   gp: number;
   w: number;
   l: number;
@@ -96,6 +97,7 @@ export async function getAllTimeStandings(): Promise<HistoricData> {
     if (!allTimeEntry) {
       allTimeEntry = {
         teamName: cleanName,
+        isActive: false,
         seasonsPlayed: 0,
         gp: 0,
         w: 0,
@@ -114,7 +116,11 @@ export async function getAllTimeStandings(): Promise<HistoricData> {
       };
       allTimeMap.set(key, allTimeEntry);
     }
+    
     allTimeEntry.seasonIds.add(t.seasonId);
+    if (isCurrentSeason) {
+      allTimeEntry.isActive = true;
+    }
 
     singleSeasonMap.set(t.id, {
       teamId: t.id,
