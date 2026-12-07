@@ -442,9 +442,11 @@ async function syncBoxScoreToNeon(
       }
     }
 
-    for (const g of lineup.goalies) {
+for (const g of lineup.goalies) {
       const personId = await getOrCreatePerson(g.id, g.firstName, g.lastName);
-      await ensureRosterEntry(teamId, personId, 'GOALIE', g.number);
+      if (!g.affiliated) {
+        await ensureRosterEntry(teamId, personId, 'GOALIE', g.number);
+      }
 
       if (g.status === 'playing') {
         const key = `${teamId}-${personId}`;

@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'1b472bec600f9f4e4954906b17615721ca3d059528b51bb9034f6cf2cae797dd'>;
+  StorageHashBase<'690c69458c9fa4474f3f4a04c3aadc1d7b4c79af87b08f528c1b7f98a3774a78'>;
 export type ExecutionHash = ExecutionHashBase<string>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
@@ -528,6 +528,7 @@ export namespace Models {
     gwg: FieldOutputTypes['public']['HistoricSeasonStat']['gwg'];
     id: FieldOutputTypes['public']['HistoricSeasonStat']['id'];
     isGoalie: FieldOutputTypes['public']['HistoricSeasonStat']['isGoalie'];
+    isSub: FieldOutputTypes['public']['HistoricSeasonStat']['isSub'];
     losses: FieldOutputTypes['public']['HistoricSeasonStat']['losses'];
     personId: FieldOutputTypes['public']['HistoricSeasonStat']['personId'];
     pim: FieldOutputTypes['public']['HistoricSeasonStat']['pim'];
@@ -1588,6 +1589,16 @@ type ContractBase = Omit<
                   readonly many: false;
                 };
                 readonly isGoalie: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
+                  readonly many: false;
+                };
+                readonly isSub: {
                   readonly dataType: 'pg/bool';
                   readonly codecId: 'pg/bool@1';
                   readonly nullable: false;
@@ -3022,6 +3033,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
               };
+              readonly isSub: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
               readonly losses: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
@@ -3135,6 +3150,7 @@ type ContractBase = Omit<
                 readonly gwg: { readonly column: 'gwg' };
                 readonly id: { readonly column: 'id' };
                 readonly isGoalie: { readonly column: 'isGoalie' };
+                readonly isSub: { readonly column: 'isSub' };
                 readonly losses: { readonly column: 'losses' };
                 readonly personId: { readonly column: 'personId' };
                 readonly pim: { readonly column: 'pim' };

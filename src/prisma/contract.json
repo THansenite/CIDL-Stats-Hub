@@ -1376,6 +1376,13 @@
                   "kind": "scalar"
                 }
               },
+              "isSub": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
               "losses": {
                 "nullable": true,
                 "type": {
@@ -1562,6 +1569,9 @@
                 },
                 "isGoalie": {
                   "column": "isGoalie"
+                },
+                "isSub": {
+                  "column": "isSub"
                 },
                 "losses": {
                   "column": "losses"
@@ -3705,6 +3715,15 @@
                   },
                   "nullable": false
                 },
+                "isSub": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
+                },
                 "losses": {
                   "codecId": "pg/int4@1",
                   "dataType": "pg/int4",
@@ -4615,7 +4634,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "1b472bec600f9f4e4954906b17615721ca3d059528b51bb9034f6cf2cae797dd"
+    "storageHash": "690c69458c9fa4474f3f4a04c3aadc1d7b4c79af87b08f528c1b7f98a3774a78"
   },
   "capabilities": {
     "postgres": {

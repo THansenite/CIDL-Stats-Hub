@@ -276,14 +276,15 @@ model HistoricSeasonStat {
   personId     Int
   gameType     GameType  @default(REGULAR_SEASON)
   isGoalie     Boolean   @default(false)
+  isSub        Boolean   @default(false)
   gamesPlayed  Int?
   goals        Int?
   assists      Int?
   points       Int?
   pim          Float?
-  ppGoals     Int?
-  shGoals     Int?
-  gwg         Int?
+  ppGoals      Int?
+  shGoals      Int?
+  gwg          Int?
   wins         Int?
   losses       Int?
   ties         Int?
