@@ -19,12 +19,14 @@ async function GoalieLeadersContent() {
 
 export default function HistoricGoaliesPage() {
   return (
-    <main className="mx-auto max-w-7xl px-4 py-8">
-      <h1 className="mb-4 text-2xl font-bold text-white">Historic Goalie Leaders</h1>
-      <HistoricSubNav />
-      <Suspense fallback={<p className="text-sm text-slate-400">Loading goalie leaders...</p>}>
-        <GoalieLeadersContent />
-      </Suspense>
+    <main className="min-h-screen bg-slate-950 text-slate-100 px-4 py-8 sm:px-8">
+      <div className="mx-auto max-w-7xl">
+        <h1 className="mb-4 text-2xl font-bold text-white">Historic Goalie Leaders</h1>
+        <HistoricSubNav />
+        <Suspense fallback={<p className="text-sm text-slate-400">Loading goalie leaders...</p>}>
+          <GoalieLeadersContent />
+        </Suspense>
+      </div>
     </main>
   );
 }

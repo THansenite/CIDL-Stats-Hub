@@ -19,12 +19,14 @@ async function PlayerLeadersContent() {
 
 export default function HistoricPlayersPage() {
   return (
-    <main className="mx-auto max-w-7xl px-4 py-8">
-      <h1 className="mb-4 text-2xl font-bold text-white">Historic Player Leaders</h1>
-      <HistoricSubNav />
-      <Suspense fallback={<p className="text-sm text-slate-400">Loading player leaders...</p>}>
-        <PlayerLeadersContent />
-      </Suspense>
+    <main className="min-h-screen bg-slate-950 text-slate-100 px-4 py-8 sm:px-8">
+      <div className="mx-auto max-w-7xl">
+        <h1 className="mb-4 text-2xl font-bold text-white">Historic Player Leaders</h1>
+        <HistoricSubNav />
+        <Suspense fallback={<p className="text-sm text-slate-400">Loading player leaders...</p>}>
+          <PlayerLeadersContent />
+        </Suspense>
+      </div>
     </main>
   );
 }
