@@ -49,6 +49,10 @@ interface ScrapedGame {
   statusNotes: string | null;
 }
 
+function cleanTeamName(raw: string): string {
+  return raw.replace(/^the\s+/i, '').trim();
+}
+
 function parseGameType(raw: string): GameTypeEnum {
   const normalized = raw.trim().toLowerCase();
   if (normalized.includes('playoff')) return 'PLAYOFFS';
@@ -221,9 +225,13 @@ async function scrapeSchedule(): Promise<ScrapedGame[]> {
         const mappedDiv = DIVISION_MAP[divisionLabel];
         const parsedCenter = parseCenterCell(r.centerText, r.dateText);
 
-        const homeTeamName = LEFT_IS_AWAY ? r.rightTeamName : r.leftTeamName;
+        const homeTeamName = cleanTeamName(
+          LEFT_IS_AWAY ? r.rightTeamName : r.leftTeamName
+        );
         const homeTeamLogoUrl = LEFT_IS_AWAY ? r.rightLogo : r.leftLogo;
-        const awayTeamName = LEFT_IS_AWAY ? r.leftTeamName : r.rightTeamName;
+        const awayTeamName = cleanTeamName(
+          LEFT_IS_AWAY ? r.leftTeamName : r.rightTeamName
+        );
         const awayTeamLogoUrl = LEFT_IS_AWAY ? r.leftLogo : r.rightLogo;
 
         const homeScore = LEFT_IS_AWAY ? parsedCenter.rightScore : parsedCenter.leftScore;
