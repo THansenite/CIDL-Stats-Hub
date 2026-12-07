@@ -9,7 +9,7 @@ export default function HistoricPage() {
   return (
     <Suspense
       fallback={
-        <main className="min-h-screen bg-slate-950 text-slate-400 px-4 py-8 sm:px-8">
+        <main className="min-h-screen bg-slate-950 text-slate-100 px-4 py-8 sm:px-8">
           <div className="mx-auto max-w-6xl">Loading historic standings...</div>
         </main>
       }
