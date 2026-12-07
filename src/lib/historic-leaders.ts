@@ -361,12 +361,12 @@ export async function getHistoricGoalieLeaders() {
     return acc;
   }
 
-  // 1. HistoricSeasonStat (isGoalie = true)
+// 1. HistoricSeasonStat (isGoalie = true)
   for (const hs of historicStats) {
     historicSeasonPersonKeys.add(`${hs.seasonId}-${hs.personId}`);
     const acc = getGoalieAcc(hs.seasonId, hs.personId);
     const team = hs.teamId ? teamById.get(hs.teamId) : null;
-    if (team) acc.teamNames.add(team.name);
+    if (team && !hs.isSub) acc.teamNames.add(team.name);
     const ga = hs.goalsAgainst ?? 0;
     const sv = hs.saves ?? 0;
     acc.gp += hs.gamesPlayed ?? 0;
@@ -388,7 +388,7 @@ export async function getHistoricGoalieLeaders() {
 
     const acc = getGoalieAcc(game.seasonId, gg.personId);
     const team = teamById.get(gg.teamId);
-    if (team) acc.teamNames.add(team.name);
+    if (team && !gg.isSub) acc.teamNames.add(team.name);
 
     const ga = gg.goalsAgainst ?? 0;
     const sa = gg.shotsAgainst ?? (gg.saves !== null ? gg.saves + ga : 0);
@@ -436,7 +436,7 @@ export async function getHistoricGoalieLeaders() {
       key: `${season.id}-${person.id}`,
       personId: person.id,
       playerName,
-      teamName: Array.from(acc.teamNames).join(' / ') || '—',
+      teamName: Array.from(acc.teamNames).sort().join(' / ') || 'Sub',
       seasonId: season.id,
       seasonLabel: toShortSeasonLabel(season.name),
       seasonName: season.name,
@@ -473,7 +473,7 @@ export async function getHistoricGoalieLeaders() {
       careerMap.set(person.id, c);
     }
     c.seasons.add(season.id);
-    for (const t of acc.teamNames) c.teams.add(t);
+    for (const teamName of acc.teamNames) c.teams.add(teamName);
     if (isCurrentSeason) c.isActive = true;
     c.gp += acc.gp;
     c.wins += acc.wins;
@@ -492,10 +492,10 @@ export async function getHistoricGoalieLeaders() {
     const decisions = c.wins + c.losses + c.ties;
     allTimeRows.push({
       personId: person.id,
-      playerName: `${person.firstName} ${person.lastName}`,
+      playerName: `${person.firstName} ${person.lastName}`.trim(),
       isActive: c.isActive,
       seasonsPlayed: c.seasons.size,
-      teams: Array.from(c.teams).join(', ') || '—',
+      teams: Array.from(c.teams).sort().join(', ') || 'Sub',
       gp: c.gp,
       wins: c.wins,
       losses: c.losses,
