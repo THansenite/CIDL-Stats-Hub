@@ -761,9 +761,25 @@ async function main() {
   const gameIdFlagIdx = args.indexOf('--game-id');
   const singleGameId = gameIdFlagIdx !== -1 ? args[gameIdFlagIdx + 1] : null;
 
-  const allFinalGames = singleGameId
-    ? await db.orm.public.Game.where({ externalGameSheetId: singleGameId }).all()
-    : await db.orm.public.Game.where({ status: 'FINAL' }).all();
+let allFinalGames;
+  if (singleGameId) {
+    allFinalGames = await db.orm.public.Game.where({
+      externalGameSheetId: singleGameId,
+    }).all();
+  } else {
+    const activeSeason = await db.orm.public.Season.where({
+      externalGameSheetId: SEASON_EXTERNAL_ID,
+    }).first();
+
+    if (!activeSeason) {
+      throw new Error(`Active season ${SEASON_EXTERNAL_ID} not found in Neon.`);
+    }
+
+    allFinalGames = await db.orm.public.Game.where({
+      seasonId: activeSeason.id,
+      status: 'FINAL',
+    }).all();
+  }
 
   allFinalGames.sort(
     (a, b) =>
@@ -773,7 +789,8 @@ async function main() {
 
   const gamesToScrape = [];
   for (const g of allFinalGames) {
-    if (!g.externalGameSheetId || !g.homeTeamId || !g.awayTeamId) continue;
+    if (!g.externalGameSheetId || !/^\d+$/.test(g.externalGameSheetId)) continue;
+    if (!g.homeTeamId || !g.awayTeamId) continue;
     if (!isForce && !singleGameId) {
       const existingStat = await db.orm.public.GameSkaterStat.where({ gameId: g.id }).first();
       if (existingStat) continue;
