@@ -1,6 +1,8 @@
 // src/lib/profiles.ts
 import { db } from '@/prisma/db';
 
+const ACTIVE_SEASON_EXTERNAL_ID = '15916';
+
 export interface TeamRosterSkater {
   personId: number;
   name: string;
@@ -61,72 +63,475 @@ export interface TeamProfileData {
   games: TeamGameLogRow[];
 }
 
-export interface PlayerSkaterGameLog {
+export interface TeamGameSummary {
   gameId: number;
   scheduledAt: string | null;
-  teamId: number;
-  teamName: string;
+  location: string | null;
+  isHome: boolean;
   opponentId: number | null;
   opponentName: string;
+  status: string;
+  teamScore: number | null;
+  opponentScore: number | null;
+  result: 'W' | 'L' | 'T' | null;
+}
+
+export interface ActiveTeamScheduleCard {
+  teamId: number;
+  teamName: string;
+  divisionName: string;
+  role: string;
+  jerseyNumber: string | null;
+  previousGame: TeamGameSummary | null;
+  nextGame: TeamGameSummary | null;
+}
+
+export interface PlayerSkaterSeasonRow {
+  seasonId: number;
+  seasonLabel: string;
+  seasonName: string;
+  sortYear: number;
+  isCurrentSeason: boolean;
+  teamNames: string;
+  gp: number;
   goals: number;
   assists: number;
   points: number;
-  pim: number;
+  ptsPerGame: number;
   ppGoals: number;
+  shGoals: number;
   gwg: number;
+  pim: number;
 }
 
-export interface PlayerGoalieGameLog {
-  gameId: number;
-  scheduledAt: string | null;
-  teamId: number;
-  teamName: string;
-  opponentId: number | null;
-  opponentName: string;
-  isSub: boolean;
-  decision: string | null;
-  minutesPlayed: number | null;
-  shotsAgainst: number | null;
-  saves: number | null;
+export interface PlayerGoalieSeasonRow {
+  seasonId: number;
+  seasonLabel: string;
+  seasonName: string;
+  sortYear: number;
+  isCurrentSeason: boolean;
+  teamNames: string;
+  gp: number;
+  wins: number;
+  losses: number;
+  ties: number;
+  winPct: number;
+  shotsAgainst: number;
+  saves: number;
   goalsAgainst: number;
+  gaa: number;
   svPct: number | null;
+  shutouts: number;
 }
 
 export interface PlayerProfileData {
   id: number;
   name: string;
   isGoalieSubList: boolean;
-  rosters: Array<{
-    seasonName: string;
-    teamId: number;
-    teamName: string;
-    divisionName: string;
-    jerseyNumber: string | null;
-    role: string;
-    status: string;
-  }>;
-  skaterTotals: {
+  activeSeasonName: string | null;
+  activeTeams: ActiveTeamScheduleCard[];
+  currentSeasonSkater: PlayerSkaterSeasonRow | null;
+  currentSeasonGoalie: PlayerGoalieSeasonRow | null;
+  skaterSeasons: PlayerSkaterSeasonRow[];
+  skaterCareerTotals: Omit<
+    PlayerSkaterSeasonRow,
+    'seasonId' | 'seasonLabel' | 'seasonName' | 'sortYear' | 'isCurrentSeason' | 'teamNames'
+  > | null;
+  goalieSeasons: PlayerGoalieSeasonRow[];
+  goalieCareerTotals: Omit<
+    PlayerGoalieSeasonRow,
+    'seasonId' | 'seasonLabel' | 'seasonName' | 'sortYear' | 'isCurrentSeason' | 'teamNames'
+  > | null;
+}
+
+function toShortSeasonLabel(seasonName: string): string {
+  const m = seasonName.match(/20(\d{2})-(\d{2})/);
+  return m ? `${m[1]}-${m[2]}` : seasonName;
+}
+
+function getSeasonSortYear(season: { name: string; startDate: Date | null; id: number }): number {
+  const m = season.name.match(/(20\d{2})/);
+  if (m) return Number.parseInt(m[1], 10);
+  if (season.startDate) return new Date(season.startDate).getFullYear();
+  return season.id;
+}
+
+export async function getPlayerProfile(
+  personId: number
+): Promise<PlayerProfileData | null> {
+  const person = await db.orm.public.Person.where({ id: personId }).first();
+  if (!person) return null;
+
+  const [
+    seasons,
+    divisions,
+    teams,
+    games,
+    rosterEntries,
+    skaterStats,
+    goalieStats,
+    historicStats,
+  ] = await Promise.all([
+    db.orm.public.Season.all(),
+    db.orm.public.Division.all(),
+    db.orm.public.Team.all(),
+    db.orm.public.Game.all(),
+    db.orm.public.RosterEntry.where({ personId: person.id }).all(),
+    db.orm.public.GameSkaterStat.where({ personId: person.id }).all(),
+    db.orm.public.GameGoalieStat.where({ personId: person.id }).all(),
+    db.orm.public.HistoricSeasonStat.where({ personId: person.id }).all(),
+  ]);
+
+  const seasonById = new Map(seasons.map((s) => [s.id, s]));
+  const divisionById = new Map(divisions.map((d) => [d.id, d.name]));
+  const teamById = new Map(teams.map((t) => [t.id, t]));
+  const gameById = new Map(games.map((g) => [g.id, g]));
+
+  const activeSeason =
+    seasons.find((s) => s.externalGameSheetId === ACTIVE_SEASON_EXTERNAL_ID) ?? null;
+  const activeSeasonId = activeSeason?.id ?? null;
+
+  // --- 1. Active Teams: Previous & Next Game per rostered team ---
+  const activeTeams: ActiveTeamScheduleCard[] = [];
+  if (activeSeasonId !== null) {
+    const activeRosters = rosterEntries.filter((r) => r.seasonId === activeSeasonId);
+    const seenTeamIds = new Set<number>();
+
+    for (const r of activeRosters) {
+      if (seenTeamIds.has(r.teamId)) continue;
+      seenTeamIds.add(r.teamId);
+
+      const team = teamById.get(r.teamId);
+      if (!team) continue;
+
+      const teamGames = games.filter(
+        (g) =>
+          g.seasonId === activeSeasonId &&
+          g.gameType !== 'PRACTICE' &&
+          (g.homeTeamId === team.id || g.awayTeamId === team.id)
+      );
+
+      const toSummary = (g: (typeof teamGames)[number]): TeamGameSummary => {
+        const isHome = g.homeTeamId === team.id;
+        const opponentId = isHome ? g.awayTeamId ?? null : g.homeTeamId ?? null;
+        const opponentName = opponentId
+          ? teamById.get(opponentId)?.name ?? 'TBD'
+          : 'TBD';
+        const teamScore = isHome ? g.homeScore ?? null : g.awayScore ?? null;
+        const opponentScore = isHome ? g.awayScore ?? null : g.homeScore ?? null;
+
+        let result: 'W' | 'L' | 'T' | null = null;
+        if (g.status === 'FINAL' && teamScore !== null && opponentScore !== null) {
+          if (teamScore > opponentScore) result = 'W';
+          else if (teamScore < opponentScore) result = 'L';
+          else result = 'T';
+        }
+
+        return {
+          gameId: g.id,
+          scheduledAt: g.scheduledAt ? new Date(g.scheduledAt).toISOString() : null,
+          location: g.location ?? null,
+          isHome,
+          opponentId,
+          opponentName,
+          status: g.status,
+          teamScore,
+          opponentScore,
+          result,
+        };
+      };
+
+      const finalGames = teamGames
+        .filter((g) => g.status === 'FINAL')
+        .sort(
+          (a, b) =>
+            (b.scheduledAt ? new Date(b.scheduledAt).getTime() : 0) -
+            (a.scheduledAt ? new Date(a.scheduledAt).getTime() : 0)
+        );
+
+      const upcomingGames = teamGames
+        .filter((g) => g.status === 'SCHEDULED' || g.status === 'IN_PROGRESS')
+        .sort(
+          (a, b) =>
+            (a.scheduledAt ? new Date(a.scheduledAt).getTime() : Number.MAX_SAFE_INTEGER) -
+            (b.scheduledAt ? new Date(b.scheduledAt).getTime() : Number.MAX_SAFE_INTEGER)
+        );
+
+      activeTeams.push({
+        teamId: team.id,
+        teamName: team.name,
+        divisionName: team.divisionId
+          ? divisionById.get(team.divisionId) ?? 'Unassigned'
+          : 'Unassigned',
+        role: r.role,
+        jerseyNumber: r.jerseyNumber ?? null,
+        previousGame: finalGames[0] ? toSummary(finalGames[0]) : null,
+        nextGame: upcomingGames[0] ? toSummary(upcomingGames[0]) : null,
+      });
+    }
+  }
+
+  // --- 2. Skater Stats by Season (HistoricSeasonStat + GameSkaterStat) ---
+  type SkaterAcc = {
+    seasonId: number;
+    teamNames: Set<string>;
     gp: number;
-    g: number;
-    a: number;
-    pts: number;
-    ppg: number;
+    goals: number;
+    assists: number;
+    points: number;
+    ppGoals: number;
+    shGoals: number;
     gwg: number;
     pim: number;
-  } | null;
-  goalieTotals: {
+  };
+  const skaterSeasonMap = new Map<number, SkaterAcc>();
+  const historicSkaterSeasonIds = new Set<number>();
+
+  const getSkaterAcc = (seasonId: number): SkaterAcc => {
+    let acc = skaterSeasonMap.get(seasonId);
+    if (!acc) {
+      acc = {
+        seasonId,
+        teamNames: new Set<string>(),
+        gp: 0,
+        goals: 0,
+        assists: 0,
+        points: 0,
+        ppGoals: 0,
+        shGoals: 0,
+        gwg: 0,
+        pim: 0,
+      };
+      skaterSeasonMap.set(seasonId, acc);
+    }
+    return acc;
+  };
+
+  for (const hs of historicStats) {
+    if (hs.isGoalie) continue;
+    historicSkaterSeasonIds.add(hs.seasonId);
+    const acc = getSkaterAcc(hs.seasonId);
+    const team = hs.teamId ? teamById.get(hs.teamId) : null;
+    if (team) acc.teamNames.add(team.name);
+    acc.gp += hs.gamesPlayed ?? 0;
+    acc.goals += hs.goals ?? 0;
+    acc.assists += hs.assists ?? 0;
+    acc.points += hs.points ?? (hs.goals ?? 0) + (hs.assists ?? 0);
+    acc.ppGoals += hs.ppGoals ?? 0;
+    acc.shGoals += hs.shGoals ?? 0;
+    acc.gwg += hs.gwg ?? 0;
+    acc.pim += hs.pim ?? 0;
+  }
+
+  for (const gs of skaterStats) {
+    const game = gameById.get(gs.gameId);
+    if (!game || game.status !== 'FINAL' || game.gameType === 'PRACTICE') continue;
+    if (historicSkaterSeasonIds.has(game.seasonId)) continue;
+
+    const acc = getSkaterAcc(game.seasonId);
+    const team = teamById.get(gs.teamId);
+    if (team) acc.teamNames.add(team.name);
+    acc.gp += 1;
+    acc.goals += gs.goals;
+    acc.assists += gs.assists;
+    acc.points += gs.points;
+    acc.ppGoals += gs.ppGoals;
+    acc.shGoals += gs.shGoals;
+    acc.gwg += gs.gwg;
+    acc.pim += gs.pim;
+  }
+
+  const skaterSeasons: PlayerSkaterSeasonRow[] = Array.from(skaterSeasonMap.values())
+    .map((acc) => {
+      const season = seasonById.get(acc.seasonId);
+      if (!season) return null;
+      return {
+        seasonId: season.id,
+        seasonLabel: toShortSeasonLabel(season.name),
+        seasonName: season.name,
+        sortYear: getSeasonSortYear(season),
+        isCurrentSeason: activeSeasonId !== null && season.id === activeSeasonId,
+        teamNames: Array.from(acc.teamNames).sort().join(' / ') || '—',
+        gp: acc.gp,
+        goals: acc.goals,
+        assists: acc.assists,
+        points: acc.points,
+        ptsPerGame: acc.gp > 0 ? acc.points / acc.gp : 0,
+        ppGoals: acc.ppGoals,
+        shGoals: acc.shGoals,
+        gwg: acc.gwg,
+        pim: acc.pim,
+      };
+    })
+    .filter((r): r is PlayerSkaterSeasonRow => r !== null)
+    .sort((a, b) => a.sortYear - b.sortYear || a.seasonId - b.seasonId);
+
+  let skaterCareerTotals: PlayerProfileData['skaterCareerTotals'] = null;
+  if (skaterSeasons.length > 0) {
+    const sum = skaterSeasons.reduce(
+      (acc, r) => ({
+        gp: acc.gp + r.gp,
+        goals: acc.goals + r.goals,
+        assists: acc.assists + r.assists,
+        points: acc.points + r.points,
+        ppGoals: acc.ppGoals + r.ppGoals,
+        shGoals: acc.shGoals + r.shGoals,
+        gwg: acc.gwg + r.gwg,
+        pim: acc.pim + r.pim,
+      }),
+      { gp: 0, goals: 0, assists: 0, points: 0, ppGoals: 0, shGoals: 0, gwg: 0, pim: 0 }
+    );
+    skaterCareerTotals = {
+      ...sum,
+      ptsPerGame: sum.gp > 0 ? sum.points / sum.gp : 0,
+    };
+  }
+
+  // --- 3. Goalie Stats by Season (HistoricSeasonStat + GameGoalieStat, subs included) ---
+  type GoalieAcc = {
+    seasonId: number;
+    teamNames: Set<string>;
     gp: number;
-    w: number;
-    l: number;
-    t: number;
-    sa: number;
-    sv: number;
-    ga: number;
-    svPct: number | null;
-    gaa: number | null;
-  } | null;
-  skaterGameLog: PlayerSkaterGameLog[];
-  goalieGameLog: PlayerGoalieGameLog[];
+    wins: number;
+    losses: number;
+    ties: number;
+    shotsAgainst: number;
+    saves: number;
+    goalsAgainst: number;
+    shutouts: number;
+  };
+  const goalieSeasonMap = new Map<number, GoalieAcc>();
+  const historicGoalieSeasonIds = new Set<number>();
+
+  const getGoalieAcc = (seasonId: number): GoalieAcc => {
+    let acc = goalieSeasonMap.get(seasonId);
+    if (!acc) {
+      acc = {
+        seasonId,
+        teamNames: new Set<string>(),
+        gp: 0,
+        wins: 0,
+        losses: 0,
+        ties: 0,
+        shotsAgainst: 0,
+        saves: 0,
+        goalsAgainst: 0,
+        shutouts: 0,
+      };
+      goalieSeasonMap.set(seasonId, acc);
+    }
+    return acc;
+  };
+
+  for (const hs of historicStats) {
+    if (!hs.isGoalie) continue;
+    historicGoalieSeasonIds.add(hs.seasonId);
+    const acc = getGoalieAcc(hs.seasonId);
+    const team = hs.teamId ? teamById.get(hs.teamId) : null;
+    if (team && !hs.isSub) acc.teamNames.add(team.name);
+
+    const ga = hs.goalsAgainst ?? 0;
+    const sv = hs.saves ?? 0;
+    acc.gp += hs.gamesPlayed ?? 0;
+    acc.wins += hs.wins ?? 0;
+    acc.losses += hs.losses ?? 0;
+    acc.ties += hs.ties ?? 0;
+    acc.goalsAgainst += ga;
+    acc.saves += sv;
+    acc.shotsAgainst += sv + ga;
+    acc.shutouts += hs.shutouts ?? 0;
+  }
+
+  for (const gg of goalieStats) {
+    const game = gameById.get(gg.gameId);
+    if (!game || game.status !== 'FINAL' || game.gameType === 'PRACTICE') continue;
+    if (historicGoalieSeasonIds.has(game.seasonId)) continue;
+
+    const acc = getGoalieAcc(game.seasonId);
+    const team = teamById.get(gg.teamId);
+    if (team && !gg.isSub) acc.teamNames.add(team.name);
+
+    const ga = gg.goalsAgainst ?? 0;
+    const sa = gg.shotsAgainst ?? (gg.saves !== null ? gg.saves + ga : 0);
+    const sv = gg.saves ?? Math.max(0, sa - ga);
+
+    acc.gp += 1;
+    const dec = classifyDecision(gg.decision);
+    if (dec === 'W') acc.wins += 1;
+    else if (dec === 'L') acc.losses += 1;
+    else if (dec === 'T') acc.ties += 1;
+
+    acc.goalsAgainst += ga;
+    acc.saves += sv;
+    acc.shotsAgainst += sa;
+    if (ga === 0) acc.shutouts += 1;
+  }
+
+  const goalieSeasons: PlayerGoalieSeasonRow[] = Array.from(goalieSeasonMap.values())
+    .map((acc) => {
+      const season = seasonById.get(acc.seasonId);
+      if (!season) return null;
+      const decisions = acc.wins + acc.losses + acc.ties;
+      return {
+        seasonId: season.id,
+        seasonLabel: toShortSeasonLabel(season.name),
+        seasonName: season.name,
+        sortYear: getSeasonSortYear(season),
+        isCurrentSeason: activeSeasonId !== null && season.id === activeSeasonId,
+        teamNames: Array.from(acc.teamNames).sort().join(' / ') || 'Sub',
+        gp: acc.gp,
+        wins: acc.wins,
+        losses: acc.losses,
+        ties: acc.ties,
+        winPct: decisions > 0 ? acc.wins / decisions : 0,
+        shotsAgainst: acc.shotsAgainst,
+        saves: acc.saves,
+        goalsAgainst: acc.goalsAgainst,
+        gaa: acc.gp > 0 ? acc.goalsAgainst / acc.gp : 0,
+        svPct: acc.shotsAgainst > 0 ? acc.saves / acc.shotsAgainst : null,
+        shutouts: acc.shutouts,
+      };
+    })
+    .filter((r): r is PlayerGoalieSeasonRow => r !== null)
+    .sort((a, b) => a.sortYear - b.sortYear || a.seasonId - b.seasonId);
+
+  let goalieCareerTotals: PlayerProfileData['goalieCareerTotals'] = null;
+  if (goalieSeasons.length > 0) {
+    const sum = goalieSeasons.reduce(
+      (acc, r) => ({
+        gp: acc.gp + r.gp,
+        wins: acc.wins + r.wins,
+        losses: acc.losses + r.losses,
+        ties: acc.ties + r.ties,
+        shotsAgainst: acc.shotsAgainst + r.shotsAgainst,
+        saves: acc.saves + r.saves,
+        goalsAgainst: acc.goalsAgainst + r.goalsAgainst,
+        shutouts: acc.shutouts + r.shutouts,
+      }),
+      { gp: 0, wins: 0, losses: 0, ties: 0, shotsAgainst: 0, saves: 0, goalsAgainst: 0, shutouts: 0 }
+    );
+    const decisions = sum.wins + sum.losses + sum.ties;
+    goalieCareerTotals = {
+      ...sum,
+      winPct: decisions > 0 ? sum.wins / decisions : 0,
+      gaa: sum.gp > 0 ? sum.goalsAgainst / sum.gp : 0,
+      svPct: sum.shotsAgainst > 0 ? sum.saves / sum.shotsAgainst : null,
+    };
+  }
+
+  return {
+    id: person.id,
+    name: `${person.firstName} ${person.lastName}`.trim(),
+    isGoalieSubList: Boolean(person.isGoalieSubList),
+    activeSeasonName: activeSeason?.name ?? null,
+    activeTeams,
+    currentSeasonSkater: skaterSeasons.find((s) => s.isCurrentSeason) ?? null,
+    currentSeasonGoalie: goalieSeasons.find((g) => g.isCurrentSeason) ?? null,
+    skaterSeasons,
+    skaterCareerTotals,
+    goalieSeasons,
+    goalieCareerTotals,
+  };
 }
 
 function classifyDecision(
@@ -322,175 +727,5 @@ export async function getTeamProfile(teamId: number): Promise<TeamProfileData | 
     skaters,
     goalies,
     games: gameLog,
-  };
-}
-
-export async function getPlayerProfile(
-  personId: number
-): Promise<PlayerProfileData | null> {
-  const person = await db.orm.public.Person.where({ id: personId }).first();
-  if (!person) return null;
-
-  const [seasons, divisions, teams, games, rosterEntries, skaterStats, goalieStats] =
-    await Promise.all([
-      db.orm.public.Season.all(),
-      db.orm.public.Division.all(),
-      db.orm.public.Team.all(),
-      db.orm.public.Game.all(),
-      db.orm.public.RosterEntry.where({ personId: person.id }).all(),
-      db.orm.public.GameSkaterStat.where({ personId: person.id }).all(),
-      db.orm.public.GameGoalieStat.where({ personId: person.id }).all(),
-    ]);
-
-  const seasonById = new Map(seasons.map((s) => [s.id, s.name]));
-  const divisionById = new Map(divisions.map((d) => [d.id, d.name]));
-  const teamById = new Map(teams.map((t) => [t.id, t]));
-  const gameById = new Map(games.map((g) => [g.id, g]));
-
-  const rosters = rosterEntries.map((r) => {
-    const team = teamById.get(r.teamId);
-    return {
-      seasonName: seasonById.get(r.seasonId) ?? 'Season',
-      teamId: r.teamId,
-      teamName: team?.name ?? 'Unknown Team',
-      divisionName: team?.divisionId
-        ? divisionById.get(team.divisionId) ?? 'Unassigned'
-        : 'Unassigned',
-      jerseyNumber: r.jerseyNumber ?? null,
-      role: r.role,
-      status: r.status,
-    };
-  });
-
-  // Skater game log + totals
-  const skaterGameLog: PlayerSkaterGameLog[] = skaterStats
-    .map((s) => {
-      const game = gameById.get(s.gameId);
-      const isHome = game?.homeTeamId === s.teamId;
-      const opponentId = game
-        ? isHome
-          ? game.awayTeamId ?? null
-          : game.homeTeamId ?? null
-        : null;
-
-      return {
-        gameId: s.gameId,
-        scheduledAt: game?.scheduledAt
-          ? new Date(game.scheduledAt).toISOString()
-          : null,
-        teamId: s.teamId,
-        teamName: teamById.get(s.teamId)?.name ?? 'Unknown',
-        opponentId,
-        opponentName: opponentId ? teamById.get(opponentId)?.name ?? 'TBD' : 'TBD',
-        goals: s.goals,
-        assists: s.assists,
-        points: s.points,
-        pim: s.pim,
-        ppGoals: s.ppGoals,
-        gwg: s.gwg,
-      };
-    })
-    .sort((a, b) => {
-      const ta = a.scheduledAt ? new Date(a.scheduledAt).getTime() : 0;
-      const tb = b.scheduledAt ? new Date(b.scheduledAt).getTime() : 0;
-      return tb - ta; // Most recent first
-    });
-
-  const skaterTotals =
-    skaterStats.length > 0
-      ? skaterStats.reduce(
-          (acc, s) => ({
-            gp: acc.gp + 1,
-            g: acc.g + s.goals,
-            a: acc.a + s.assists,
-            pts: acc.pts + s.points,
-            ppg: acc.ppg + s.ppGoals,
-            gwg: acc.gwg + s.gwg,
-            pim: acc.pim + s.pim,
-          }),
-          { gp: 0, g: 0, a: 0, pts: 0, ppg: 0, gwg: 0, pim: 0 }
-        )
-      : null;
-
-  // Goalie game log + totals
-  const goalieGameLog: PlayerGoalieGameLog[] = goalieStats
-    .map((g) => {
-      const game = gameById.get(g.gameId);
-      const isHome = game?.homeTeamId === g.teamId;
-      const opponentId = game
-        ? isHome
-          ? game.awayTeamId ?? null
-          : game.homeTeamId ?? null
-        : null;
-      const sa = g.shotsAgainst ?? null;
-      const sv = g.saves ?? null;
-
-      return {
-        gameId: g.gameId,
-        scheduledAt: game?.scheduledAt
-          ? new Date(game.scheduledAt).toISOString()
-          : null,
-        teamId: g.teamId,
-        teamName: teamById.get(g.teamId)?.name ?? 'Unknown',
-        opponentId,
-        opponentName: opponentId ? teamById.get(opponentId)?.name ?? 'TBD' : 'TBD',
-        isSub: Boolean(g.isSub),
-        decision: g.decision ?? null,
-        minutesPlayed: g.minutesPlayed !== null ? Number(g.minutesPlayed) : null,
-        shotsAgainst: sa,
-        saves: sv,
-        goalsAgainst: g.goalsAgainst,
-        svPct: sa && sa > 0 && sv !== null ? sv / sa : null,
-      };
-    })
-    .sort((a, b) => {
-      const ta = a.scheduledAt ? new Date(a.scheduledAt).getTime() : 0;
-      const tb = b.scheduledAt ? new Date(b.scheduledAt).getTime() : 0;
-      return tb - ta;
-    });
-
-  let goalieTotals: PlayerProfileData['goalieTotals'] = null;
-  if (goalieStats.length > 0) {
-    let w = 0;
-    let l = 0;
-    let t = 0;
-    let sa = 0;
-    let sv = 0;
-    let ga = 0;
-    let totalMinutes = 0;
-
-    for (const g of goalieStats) {
-      const dec = classifyDecision(g.decision);
-      if (dec === 'W') w += 1;
-      else if (dec === 'L') l += 1;
-      else if (dec === 'T') t += 1;
-      sa += g.shotsAgainst ?? 0;
-      sv += g.saves ?? 0;
-      ga += g.goalsAgainst;
-      totalMinutes += g.minutesPlayed !== null ? Number(g.minutesPlayed) : 0;
-    }
-
-    goalieTotals = {
-      gp: goalieStats.length,
-      w,
-      l,
-      t,
-      sa,
-      sv,
-      ga,
-      svPct: sa > 0 ? sv / sa : null,
-      gaa: totalMinutes > 0 ? (ga * 60) / totalMinutes : null,
-    };
-  }
-
-  return {
-    id: person.id,
-    name: `${person.firstName} ${person.lastName}`.trim(),
-    isGoalieSubList: Boolean(person.isGoalieSubList),
-    rosters,
-    skaterTotals,
-    goalieTotals,
-    skaterGameLog,
-    goalieGameLog,
   };
 }
