@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
+import { Analytics } from '@vercel/analytics/next';
 import TopNav from '@/components/TopNav';
 import './globals.css';
 
@@ -37,6 +38,7 @@ export default function RootLayout({
           <TopNav />
         </Suspense>
         {children}
+        <Analytics />
       </body>
     </html>
   );

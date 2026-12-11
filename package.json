@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@prisma/orm-postgres": "^8.0.0-rc.25",
+    "@vercel/analytics": "^2.0.1",
     "dotenv": "^18.0.10",
     "next": "16.4.6",
     "pg": "^8.23.1",
