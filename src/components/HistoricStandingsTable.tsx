@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import type { AllTimeTeamStanding } from '@/lib/historic';
 
 type SortDir = 'asc' | 'desc';
@@ -21,6 +22,24 @@ type SortKey =
   | 'diff'
   | 'pim';
 
+const VALID_SORT_KEYS: readonly SortKey[] = [
+  'teamName',
+  'seasonsPlayed',
+  'gp',
+  'w',
+  'l',
+  't',
+  'winPct',
+  'pts',
+  'ptsPct',
+  'gf',
+  'ga',
+  'gfPerGame',
+  'gaPerGame',
+  'diff',
+  'pim',
+];
+
 function compareDefault(a: AllTimeTeamStanding, b: AllTimeTeamStanding): number {
   return (
     b.pts - a.pts ||
@@ -35,9 +54,24 @@ export default function HistoricStandingsTable({
 }: {
   standings: AllTimeTeamStanding[];
 }) {
+  const searchParams = useSearchParams();
+  const isAllTimeTab = searchParams.get('tab') !== 'single-season';
+  const rawSort = searchParams.get('sort');
+  const rawDir = searchParams.get('dir');
+
+  const initialKey: SortKey =
+    isAllTimeTab && rawSort && VALID_SORT_KEYS.includes(rawSort as SortKey)
+      ? (rawSort as SortKey)
+      : 'pts';
+
+  const initialDir: SortDir =
+    isAllTimeTab && rawSort && (rawDir === 'asc' || rawDir === 'desc')
+      ? rawDir
+      : 'desc';
+
   const [sort, setSort] = useState<{ key: SortKey; dir: SortDir }>({
-    key: 'pts',
-    dir: 'desc',
+    key: initialKey,
+    dir: initialDir,
   });
 
   function handleSort(key: SortKey, defaultDir: SortDir = 'desc') {

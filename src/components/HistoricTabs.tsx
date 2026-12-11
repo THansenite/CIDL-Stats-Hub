@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import type {
   AllTimeTeamStanding,
   SingleSeasonTeamStanding,
@@ -19,7 +20,11 @@ export default function HistoricTabs({
   standings,
   seasonStandings,
 }: HistoricTabsProps) {
-  const [activeTab, setActiveTab] = useState<HistoricTab>('all-time');
+  const searchParams = useSearchParams();
+  const initialTab: HistoricTab =
+    searchParams.get('tab') === 'single-season' ? 'single-season' : 'all-time';
+
+  const [activeTab, setActiveTab] = useState<HistoricTab>(initialTab);
 
   return (
     <section className="space-y-6">

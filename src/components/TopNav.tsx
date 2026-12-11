@@ -11,6 +11,11 @@ const NAV_ITEMS = [
     match: (p: string) => p.startsWith('/schedule') || p.startsWith('/games'),
   },
   {
+    href: '/records',
+    label: 'Records',
+    match: (p: string) => p.startsWith('/records'),
+  },
+  {
     href: '/historic',
     label: 'Historic',
     match: (p: string) => p.startsWith('/historic'),

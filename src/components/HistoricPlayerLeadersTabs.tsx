@@ -2,14 +2,67 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import type {
   HistoricPlayerCareerRow,
   HistoricPlayerSeasonRow,
 } from '@/lib/historic-leaders';
 
 type Tab = 'all-time' | 'single-season';
-type CareerSortKey = 'playerName' | 'seasonsPlayed' | 'gp' | 'goals' | 'assists' | 'points' | 'ptsPerGame' | 'pim' | 'ppGoals' | 'shGoals' | 'gwg';
-type SeasonSortKey = 'playerName' | 'seasonLabel' | 'teamName' | 'gp' | 'goals' | 'assists' | 'points' | 'ptsPerGame' | 'pim' | 'ppGoals' | 'shGoals' | 'gwg';
+type CareerSortKey =
+  | 'playerName'
+  | 'seasonsPlayed'
+  | 'gp'
+  | 'goals'
+  | 'assists'
+  | 'points'
+  | 'ptsPerGame'
+  | 'pim'
+  | 'ppGoals'
+  | 'shGoals'
+  | 'gwg';
+type SeasonSortKey =
+  | 'playerName'
+  | 'seasonLabel'
+  | 'teamName'
+  | 'gp'
+  | 'goals'
+  | 'assists'
+  | 'points'
+  | 'ptsPerGame'
+  | 'pim'
+  | 'ppGoals'
+  | 'shGoals'
+  | 'gwg';
+
+const VALID_CAREER_SORT_KEYS: readonly CareerSortKey[] = [
+  'playerName',
+  'seasonsPlayed',
+  'gp',
+  'goals',
+  'assists',
+  'points',
+  'ptsPerGame',
+  'pim',
+  'ppGoals',
+  'shGoals',
+  'gwg',
+];
+
+const VALID_SEASON_SORT_KEYS: readonly SeasonSortKey[] = [
+  'playerName',
+  'seasonLabel',
+  'teamName',
+  'gp',
+  'goals',
+  'assists',
+  'points',
+  'ptsPerGame',
+  'pim',
+  'ppGoals',
+  'shGoals',
+  'gwg',
+];
 
 export function HistoricPlayerLeadersTabs({
   allTimeRows,
@@ -20,18 +73,45 @@ export function HistoricPlayerLeadersTabs({
   singleSeasonRows: HistoricPlayerSeasonRow[];
   seasonOptions: { label: string; name: string }[];
 }) {
-  const [tab, setTab] = useState<Tab>('all-time');
+  const searchParams = useSearchParams();
+  const initialTab: Tab =
+    searchParams.get('tab') === 'single-season' ? 'single-season' : 'all-time';
+  const rawSort = searchParams.get('sort');
+  const initialDir: 'asc' | 'desc' =
+    searchParams.get('dir') === 'asc' ? 'asc' : 'desc';
+
+  const initialCareerKey: CareerSortKey =
+    initialTab === 'all-time' &&
+    rawSort &&
+    VALID_CAREER_SORT_KEYS.includes(rawSort as CareerSortKey)
+      ? (rawSort as CareerSortKey)
+      : 'points';
+
+  const initialSeasonKey: SeasonSortKey =
+    initialTab === 'single-season' &&
+    rawSort &&
+    VALID_SEASON_SORT_KEYS.includes(rawSort as SeasonSortKey)
+      ? (rawSort as SeasonSortKey)
+      : 'points';
+
+  const [tab, setTab] = useState<Tab>(initialTab);
   const [search, setSearch] = useState('');
   const [seasonFilter, setSeasonFilter] = useState('ALL');
   const [showCurrent, setShowCurrent] = useState(true);
 
-  const [careerSort, setCareerSort] = useState<{ key: CareerSortKey; dir: 'asc' | 'desc' }>({
-    key: 'points',
-    dir: 'desc',
+  const [careerSort, setCareerSort] = useState<{
+    key: CareerSortKey;
+    dir: 'asc' | 'desc';
+  }>({
+    key: initialCareerKey,
+    dir: initialTab === 'all-time' && rawSort ? initialDir : 'desc',
   });
-  const [seasonSort, setSeasonSort] = useState<{ key: SeasonSortKey; dir: 'asc' | 'desc' }>({
-    key: 'points',
-    dir: 'desc',
+  const [seasonSort, setSeasonSort] = useState<{
+    key: SeasonSortKey;
+    dir: 'asc' | 'desc';
+  }>({
+    key: initialSeasonKey,
+    dir: initialTab === 'single-season' && rawSort ? initialDir : 'desc',
   });
 
   const toggleCareerSort = (key: CareerSortKey) =>
@@ -50,7 +130,9 @@ export function HistoricPlayerLeadersTabs({
     const q = search.trim().toLowerCase();
     const list = q
       ? allTimeRows.filter(
-          (r) => r.playerName.toLowerCase().includes(q) || r.teams.toLowerCase().includes(q)
+          (r) =>
+            r.playerName.toLowerCase().includes(q) ||
+            r.teams.toLowerCase().includes(q)
         )
       : [...allTimeRows];
 
@@ -71,7 +153,11 @@ export function HistoricPlayerLeadersTabs({
     const list = singleSeasonRows.filter((r) => {
       if (!showCurrent && r.isCurrentSeason) return false;
       if (seasonFilter !== 'ALL' && r.seasonLabel !== seasonFilter) return false;
-      if (q && !r.playerName.toLowerCase().includes(q) && !r.teamName.toLowerCase().includes(q)) {
+      if (
+        q &&
+        !r.playerName.toLowerCase().includes(q) &&
+        !r.teamName.toLowerCase().includes(q)
+      ) {
         return false;
       }
       return true;
