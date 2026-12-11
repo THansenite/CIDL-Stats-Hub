@@ -2,13 +2,14 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import {
-  DIVISION_FILTERS,
-  type MilestoneGroup,
-  type MilestoneTier,
-  type RecordCardData,
-  type RecordsPageData,
+import type {
+  MilestoneGroup,
+  MilestoneTier,
+  RecordCardData,
+  RecordsPageData,
 } from '@/lib/records';
+
+const DIVISION_FILTERS = ['ALL', 'D1', 'D2', 'D3', 'Int', 'Nov'] as const;
 
 function RecordCard({ card }: { card: RecordCardData }) {
   return (
